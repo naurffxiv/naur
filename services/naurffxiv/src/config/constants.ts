@@ -150,6 +150,14 @@ export const otherList = [
     url: "/changelog",
   },
   {
+    title: "Privacy Policy",
+    url: "/privacy",
+  },
+  {
+    title: "Terms of Service",
+    url: "/terms",
+  },
+  {
     title: "WTFDIG",
     url: "https://wtfdig.info",
   },
