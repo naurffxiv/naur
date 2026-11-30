@@ -19,27 +19,27 @@ type Roles struct {
 
 func (rs Roles) Emoji() string {
 	if reflect.DeepEqual(rs.Roles, []Role{DPS}) {
-		return "<:dps:1312855997697626185>"
+		return "<:dps:1576489167662223420>"
 	}
 	if reflect.DeepEqual(rs.Roles, []Role{Healer}) {
-		return "<:healer:1312855996791656449>"
+		return "<:healer:1576489171512463430>"
 	}
 	if reflect.DeepEqual(rs.Roles, []Role{Tank}) {
-		return "<:tank:1312855995910848573>"
+		return "<:tank:1576489187719258183>"
 	}
 	if reflect.DeepEqual(rs.Roles, []Role{DPS, Healer}) {
-		return "<:healerdps:1312855994971193384>"
+		return "<:healerdps:1576489173408423936>"
 	}
 	if reflect.DeepEqual(rs.Roles, []Role{DPS, Tank}) {
-		return "<:tankdps:1312855993742262424>"
+		return "<:tankdps:1576489189594243135>"
 	}
 	if reflect.DeepEqual(rs.Roles, []Role{Healer, Tank}) {
-		return "<:tankhealer:1312855992777576493>"
+		return "<:tankhealer:1576489191645388840>"
 	}
 
 	if reflect.DeepEqual(rs.Roles, []Role{Healer, Tank, DPS}) {
-		return "<:tankhealerdps:1312855992198758470>"
+		return "<:tankhealerdps:1576489193948061887>"
 	}
 
-	return "<:AnyRole:1312855998981214268>"
+	return "<:AnyRole:1576489113069031534>"
 }
