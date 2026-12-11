@@ -1,5 +1,5 @@
 /**
- * Shared constants and utility functions for QA Actions
+ * Shared constants and utility functions for the repo's GitHub Actions
  */
 
 const ARCHIVE_PREFIX = '> ⚠️ **"Needs QA" was unchecked**';
@@ -35,6 +35,23 @@ module.exports = {
    * (Shell steps cannot import JS modules, so the regex must be inlined there.)
    */
   needsQA: (body) => /(?:[-*+]\s*)?\[x\]\s*Needs QA/i.test(body || ""),
+
+  /**
+   * Read one answer from a GitHub Issue Form body, which renders each answer
+   * as "### <Label>\n\n<Value>". Returns null when the field is missing or
+   * left blank ("_No response_").
+   */
+  getFormValue: (body, label) => {
+    const safeLabel = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const match = (body || "").match(
+      new RegExp(
+        `### ${safeLabel}\\s*\\n\\n([\\s\\S]*?)(?:\\n{2,}|\\n###|$)`,
+        "i",
+      ),
+    );
+    const value = match ? match[1].trim() : null;
+    return value && value !== "_No response_" ? value : null;
+  },
 
   /**
    * Find a comment by its marker
