@@ -2,6 +2,8 @@
 import path from "path";
 import { fileURLToPath } from "url";
 import createMDX from "@next/mdx";
+// Guide renames from the CMS land here as { "/old": "/new" } (design doc 3.3)
+import guideRedirects from "./src/markdown/redirects.json" with { type: "json" };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -83,6 +85,11 @@ const nextConfig = {
         destination: "/ultimate/kefka/:slug*",
         permanent: true,
       },
+      ...Object.entries(guideRedirects).map(([source, destination]) => ({
+        source,
+        destination,
+        permanent: true,
+      })),
     ];
   },
 };
