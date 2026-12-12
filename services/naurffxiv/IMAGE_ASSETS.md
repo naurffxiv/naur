@@ -37,6 +37,8 @@ Keep the source PNG/JPG next to the generated `.avif`, don't delete it.
 <details>
 <summary><code>src/assets/</code> vs <code>public/</code></summary>
 
-Anything only ever used from a `.tsx`/`.ts` file should be `import`ed from `src/assets/`, not dropped in `public/`, imported assets get Next's build-time optimization and an unused one actually gets flagged (a dead duplicate of `naur_icon.png` sat unreferenced in `public/images/` for a long time before [#454](https://github.com/naurffxiv/naur/issues/454) caught it). `server-header.avif` and `under-construction-mammet.avif` are exceptions that have to stay in `public/`: one's read as a raw CSS `url()` in Tailwind config, the other's embedded in `.mdx` content evaluated at runtime rather than statically compiled, neither can go through a JS `import`.
+Anything only ever used from a `.tsx`/`.ts` file should be `import`ed from `src/assets/`, not dropped in `public/`, an unused import actually gets flagged (a dead duplicate of `naur_icon.png` sat unreferenced in `public/images/` for a long time before [#454](https://github.com/naurffxiv/naur/issues/454) caught it). `server-header.avif` and `under-construction-mammet.avif` are exceptions that have to stay in `public/`: one's read as a raw CSS `url()` in Tailwind config, the other's embedded in `.mdx` content evaluated at runtime rather than statically compiled, neither can go through a JS `import`.
+
+Imported assets are served at their original size. Images in `public/` get resized WebP copies at build time (`scripts/image-variants.ts`, written to `public/_variants/`), and `next/image` picks the right width from those. Keep imported icons small.
 
 </details>

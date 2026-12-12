@@ -20,6 +20,7 @@
 # Inside allowed directories, ignore build artifacts and local noise
 **/node_modules/
 **/.next/
+**/public/_variants/
 **/dist/
 **/.env*
 **/*.log
