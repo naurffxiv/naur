@@ -17,7 +17,9 @@ for (const path of ["/", "/ultimate/kefka"]) {
   test(`public page ${path} does not fetch the session`, async ({ page }) => {
     const sessionRequests = countSessionRequests(page);
 
-    await page.goto(path);
+    const response = await page.goto(path);
+    // A moved route would 404 and make no session request either.
+    expect(response?.status()).toBe(200);
     // Absence can't be awaited: give hydration time to run any effects.
     await page.waitForTimeout(2000);
 
