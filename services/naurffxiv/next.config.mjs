@@ -2,6 +2,7 @@
 import path from "path";
 import { fileURLToPath } from "url";
 import createMDX from "@next/mdx";
+import { DEVICE_SIZES, IMAGE_SIZES } from "./src/lib/imageVariants.mjs";
 // Guide renames from the CMS land here as { "/old": "/new" } (design doc 3.3)
 import guideRedirects from "./src/markdown/redirects.json" with { type: "json" };
 
@@ -34,7 +35,11 @@ const nextConfig = {
   output: "standalone",
   pageExtensions: ["js", "jsx", "ts", "tsx", "md", "mdx"],
   images: {
-    formats: ["image/avif", "image/webp"],
+    // pre-generated variants served as static files (see src/lib/imageLoader.ts)
+    loader: "custom",
+    loaderFile: "./src/lib/imageLoader.ts",
+    deviceSizes: DEVICE_SIZES,
+    imageSizes: IMAGE_SIZES,
     remotePatterns: [
       {
         protocol: "https",
