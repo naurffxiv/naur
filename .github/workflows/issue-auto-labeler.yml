@@ -49,5 +49,30 @@ jobs:
                 "Low":    "Impact: Low",
                 "Medium": "Impact: Medium",
                 "High":   "Impact: High"
+              },
+              "Request Type": {
+                "New":    "Resource: New",
+                "Update": "Resource: Update",
+                "Fix":    "Resource: Fix"
+              },
+              "Format": {
+                "Website Quick Guide":   "Resource: Website Quick Guide",
+                "Website Written Guide": "Resource: Website Written Guide",
+                "Discord Quick Guide":   "Resource: Discord Quick Guide",
+                "Visual Guide":          "Resource: Visual Guide"
+              },
+              "Content Category": {
+                "Ultimate":        "Content: Ultimate",
+                "Savage":          "Content: Savage",
+                "Savage Alliance": "Content: Savage Alliance",
+                "Extreme":         "Content: Extreme",
+                "Criterion":       "Content: Criterion",
+                "Chaotic":         "Content: Chaotic",
+                "Quantum":         "Content: Quantum"
+              },
+              "Task Difficulty": {
+                "Easy":   "Task Difficulty: Easy",
+                "Medium": "Task Difficulty: Medium",
+                "Hard":   "Task Difficulty: Hard"
               }
             }
