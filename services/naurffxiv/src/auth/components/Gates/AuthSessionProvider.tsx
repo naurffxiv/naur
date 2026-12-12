@@ -5,8 +5,8 @@ import { SessionProvider } from "next-auth/react";
 
 /**
  * Provides NextAuth session context to client components.
- * Enables `useSession()` in the protected and /auth layouts that wrap it.
- * Kept off public pages so they don't fetch /api/auth/session on every load.
+ * Wrap only the routes that need `useSession()`. Public pages stay
+ * unwrapped so they don't fetch /api/auth/session on every load.
  * https://next-auth.js.org/getting-started/client#sessionprovider
  */
 const AuthSessionProvider: FCWithChildren = ({ children }) => {
