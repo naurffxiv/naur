@@ -108,67 +108,67 @@ func JobFromAbbreviation(abbreviation string) Job {
 func (j Job) Emoji() string {
 	switch j {
 	case GNB:
-		return "<:GBR:1277726613773094943>"
+		return "<:GBR:1576489128449675294>"
 	case PLD:
-		return "<:PLD:1277726628721463401>"
+		return "<:PLD:1576489140596248588>"
 	case GLD:
-		return "<:gld:1277675881334046761>"
+		return "<:gld:1576489169776283758>"
 	case DRK:
-		return "<:DRK:1277726599860715663>"
+		return "<:DRK:1576489124439793805>"
 	case WAR:
-		return "<:WAR:1277726641287725088>"
+		return "<:WAR:1576489157276991719>"
 	case MRD:
-		return "<:mrd:1277675899629600768>"
+		return "<:mrd:1576489179750203454>"
 	case SCH:
-		return "<:SCH:1277726703279538227>"
+		return "<:SCH:1576489149186441356>"
 	case ACN:
-		return "<:acn:1277675927374925824>"
+		return "<:acn:1576489161270100039>"
 	case SGE:
-		return "<:SGE:1277726715988152330>"
+		return "<:SGE:1576489151610753046>"
 	case AST:
-		return "<:AST:1277726729695137936>"
+		return "<:AST:1576489110510510102>"
 	case WHM:
-		return "<:WHM:1277726691137163315>"
+		return "<:WHM:1576489159197990922>"
 	case CNJ:
-		return "<:cnj:1277675946358345788>"
+		return "<:cnj:1576489165888036984>"
 	case SAM:
-		return "<:SAM:1277726922419474482>"
+		return "<:SAM:1576489147105943663>"
 	case DRG:
-		return "<:DRG:1277726895324008532>"
+		return "<:DRG:1576489122615525567>"
 	case NIN:
-		return "<:NIN:1277726908234203196>"
+		return "<:NIN:1576489133944086561>"
 	case MNK:
-		return "<:MNK:1277726879331123221>"
+		return "<:MNK:1576489132254040124>"
 	case RPR:
-		return "<:RPR:1277726936457674763>"
+		return "<:RPR:1576489145260441660>"
 	case VPR:
-		return "<:VPR:1277726962076487680>"
+		return "<:VPR:1576489155012337830>"
 	case BRD:
-		return "<:BRD:1277727023715979358>"
+		return "<:BRD:1576489118479687900>"
 	case MCH:
-		return "<:MCH:1277727037540532385>"
+		return "<:MCH:1576489130324656188>"
 	case DNC:
-		return "<:DNC:1277727057131868261>"
+		return "<:DNC:1576489120694411305>"
 	case BLM:
-		return "<:BLM:1277727132159705200>"
+		return "<:BLM:1576489114721714397>"
 	case BLU:
-		return "<:BLU:1277727209003683850>"
+		return "<:BLU:1576489116487647372>"
 	case SMN:
-		return "<:SMN:1277727150598000742>"
+		return "<:SMN:1576489153548525598>"
 	case RDM:
-		return "<:RDM:1277727163516194907>"
+		return "<:RDM:1576489143561756682>"
 	case PCT:
-		return "<:PCT:1277727183497990288>"
+		return "<:PCT:1576489138650349648>"
 	case LNC:
-		return "<:lnc:1277675968701661217>"
+		return "<:lnc:1576489177556590592>"
 	case PUG:
-		return "<:pgl:1277675984862052392>"
+		return "<:pgl:1576489181583253547>"
 	case ROG:
-		return "<:rog:1277676011386962064>"
+		return "<:rog:1576489183764291644>"
 	case THM:
-		return "<:thm:1277676028113719296>"
+		return "<:thm:1576489195558412451>"
 	case ARC:
-		return "<:arc:1277676046992408636>"
+		return "<:arc:1576489163295825963>"
 	}
-	return "<:FSH:1317911119901233162>"
+	return "<:FSH:1576489126595665970>"
 }

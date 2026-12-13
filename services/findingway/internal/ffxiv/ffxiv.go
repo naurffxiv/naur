@@ -130,11 +130,11 @@ func (l *Listing) PartyDisplay() string {
 }
 
 func (l *Listing) GetExpires() string {
-	return "<:hourglass:991379574187372655> " + l.Expires
+	return "<:hourglass:1576489175622877304> " + l.Expires
 }
 
 func (l *Listing) GetUpdated() string {
-	return "<:stopwatch:991379573000388758> " + l.Updated
+	return "<:stopwatch:1576489185953456290> " + l.Updated
 }
 
 func (l *Listing) GetTags() string {
