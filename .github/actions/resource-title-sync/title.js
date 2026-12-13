@@ -1,6 +1,7 @@
 /**
  * Builds a Resource Request title: "[Resource] <fight> <rest>".
- * Pure so it can be unit tested (node --test .github/actions/resource-title-sync).
+ * Pure so it can be unit tested with node --test (the ci-actions job in
+ * .github/workflows/ci.yml shows the command).
  */
 
 const PREFIX = "[Resource]";
