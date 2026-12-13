@@ -56,7 +56,7 @@ The [NAUR CM board](https://github.com/orgs/naurffxiv/projects/13) shows every r
 
 | Status | Meaning | Who moves it here |
 | --- | --- | --- |
-| Backlog | Filed, not yet looked at or planned. | The board, for new requests (to confirm with a CM lead) |
+| Backlog | Filed, not yet looked at or planned. | The board, automatically, for new requests |
 | To do | Accepted and ready for someone to pick up. | A CM lead |
 | In progress | Someone is working on it. | Whoever picked it up |
 | In review | The work is done and waiting for someone to check it. | Whoever did the work |
