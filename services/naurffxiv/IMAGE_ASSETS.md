@@ -26,7 +26,7 @@ Keep the source PNG/JPG next to the generated `.avif`, don't delete it.
 ## Rules
 
 - **Kebab-case filenames.** `pantokrator-diagram.avif`, not `Pantokrator_Diagram.png`.
-- **Always `.avif`** for the final file. [#453](https://github.com/naurffxiv/naur/issues/453) automates the conversion, so nobody has to do it by hand.
+- **Save the final file as `.avif`** for now. The build makes resized WebP copies of every image in `public/`, and that's what visitors download, but guide images still need an `.avif` next to them until [#868](https://github.com/naurffxiv/naur/issues/868) lands. [#453](https://github.com/naurffxiv/naur/issues/453) automates the conversion.
 - **Host images locally.** Don't link to images in the separate `naurffxiv/assets` repo, download them in.
 - **Site-wide UI assets:** a few live loose at the top of `public/images/` (not inside a tier folder), things like the site header background or a placeholder graphic. Everything only ever used from a `.tsx` component (icons, etc.) belongs in `src/assets/` instead, imported as a module, not `public/`.
 
