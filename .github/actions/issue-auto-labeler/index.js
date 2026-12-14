@@ -4,6 +4,8 @@
  * Only manages labels defined in LABEL_MAPS; respects manual labels.
  */
 
+const shared = require("../shared.js");
+
 module.exports = async ({ github, context }) => {
   const body = context.payload.issue.body || "";
   const labels = [];
@@ -12,21 +14,10 @@ module.exports = async ({ github, context }) => {
   // { "Form Field Name": { "Option A": "Label A", "Option B": "Label B" } }
   const labelMaps = JSON.parse(process.env.LABEL_MAPS);
 
-  // GitHub Issue Forms render as "### <Label>\n\n<Value>\n" in the body.
-  // This pulls out the value for a given form field.
+  // "Other" and "None" are dropdown options that carry no label.
   function getFormValue(label) {
-    const safeLabel = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const regex = new RegExp(
-      `### ${safeLabel}\\s*\\n\\n([\\s\\S]*?)(?:\\n{2,}|\\n###|$)`,
-      "i",
-    );
-    const match = body.match(regex);
-    const value = match ? match[1].trim() : null;
-
-    // These are GitHub's default "nothing selected" states — treat them as empty
-    return value === "_No response_" || value === "Other" || value === "None"
-      ? null
-      : value;
+    const value = shared.getFormValue(body, label);
+    return value === "Other" || value === "None" ? null : value;
   }
 
   function getLabelsFromMap(map, rawValue) {
