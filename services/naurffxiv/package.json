@@ -8,15 +8,16 @@
   },
   "scripts": {
     "dev": "pnpm check:routes && pnpm exec next dev",
-    "build": "pnpm exec next build",
+    "build": "pnpm images:variants && pnpm exec next build",
     "start": "pnpm exec next start",
-    "lint": "eslint .",
+    "lint": "eslint . && pnpm --filter naurffxiv-tests lint",
     "test": "pnpm --filter naurffxiv-tests test",
     "typecheck": "tsc --noEmit",
     "prettier:check": "prettier --ignore-path ../../.prettierignore --check .",
     "prettier:write": "prettier --ignore-path ../../.prettierignore --write .",
     "check:routes": "tsx scripts/proxy/validateRoutes.ts",
-    "compress": "tsx scripts/compress-images.ts"
+    "compress": "tsx scripts/compress-images.ts",
+    "images:variants": "tsx scripts/image-variants.ts"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
