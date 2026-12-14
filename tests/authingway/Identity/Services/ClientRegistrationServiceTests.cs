@@ -16,6 +16,7 @@ namespace Naur.Authingway.Tests.Identity.Services;
 /// <param name="clients">The client registration service.</param>
 /// <param name="manager">The OpenIddict application manager.</param>
 [AuthingwayDataSource]
+[NotInParallel("Clients")]
 public class ClientRegistrationServiceTests(ClientRegistrationService clients, IOpenIddictApplicationManager manager)
 {
     /// <summary>
