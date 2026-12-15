@@ -22,6 +22,9 @@ jobs:
       name: preview-naurffxiv-pr-${{ inputs.pr_number }}
       url: ${{ steps.netlify.outputs.deploy_url }}
 
+    outputs:
+      deploy_url: ${{ steps.netlify.outputs.deploy_url }}
+
     defaults:
       run:
         working-directory: services/naurffxiv
@@ -130,4 +133,89 @@ jobs:
           path: |
             services/naurffxiv/summary-global-*.md
             services/naurffxiv/report-global-*.json
+          retention-days: 1
+
+  e2e:
+    needs: preview-deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: tests/e2e
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.4"
+          cache: "pnpm"
+          cache-dependency-path: "pnpm-lock.yaml"
+
+      - name: Install Dependencies
+        working-directory: .
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run E2E Tests Against Preview
+        id: playwright
+        continue-on-error: true
+        env:
+          PLAYWRIGHT_TEST_BASE_URL: ${{ needs.preview-deploy.outputs.deploy_url }}
+        run: |
+          set -o pipefail
+          # Without a URL, Playwright would quietly test a local dev server
+          test -n "$PLAYWRIGHT_TEST_BASE_URL"
+          pnpm exec playwright test 2>&1 | tee e2e_output.txt
+
+      # Upload before reporting so the PR comment can link to it. failure() is
+      # still false here because the test step has continue-on-error.
+      - name: Upload Playwright Report
+        if: always() && steps.playwright.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-preview
+          path: |
+            tests/e2e/playwright-report/
+            tests/e2e/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # The HTML report as one unzipped file, so the PR comment link opens it
+      # without unzipping. Traces stay in the zipped artifact above.
+      - name: Name Playwright Report Page
+        if: always() && steps.playwright.outcome == 'failure'
+        run: cp playwright-report/index.html e2e-report.html
+
+      - name: Upload Playwright Report Page
+        id: playwright-report-page
+        if: always() && steps.playwright.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: tests/e2e/e2e-report.html
+          archive: false
+          retention-days: 7
+
+      - name: Report E2E Status
+        if: always()
+        env:
+          OUTCOME: ${{ steps.playwright.outcome == 'success' && 'success' || 'failure' }}
+          REPORT_URL: ${{ steps.playwright-report-page.outputs.artifact-url }}
+        run: |
+          bash ../../.github/scripts/save_report.sh naurffxiv 50 "E2E" "$OUTCOME" e2e_output.txt "$REPORT_URL"
+          [[ "$OUTCOME" != "failure" ]]
+
+      - name: Upload Report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report-e2e-preview
+          path: tests/e2e/report-*.json
           retention-days: 1
