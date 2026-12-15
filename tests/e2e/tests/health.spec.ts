@@ -5,6 +5,6 @@ test("basic health check", async ({ page }) => {
   await page.goto("/");
 
   // Verify API health endpoint
-  const response = await page.request.get("http://localhost:3000/api/health");
+  const response = await page.request.get("/api/health");
   expect(response.status()).toBe(200);
 });

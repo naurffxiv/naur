@@ -196,6 +196,8 @@ class CIReportGenerator:
                 log = issue.get("log_content", "No log captured.")
                 md += f"<details>\n<summary><b>{badge} - {issue['check_name']}</b></summary>\n\n"
                 md += f"```text\n{log}\n```\n\n</details>\n\n"
+                if issue["check_name"] == "E2E" and issue.get("message"):
+                    md += f"[Open the E2E report]({issue['message']})\n\n"
 
         return (
             md if found_issues else md + "✅ **No failures or warnings detected.**\n\n"
