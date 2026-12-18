@@ -7,10 +7,9 @@ const FRESH_TEMPLATE_RE = /(?:[-*+]\s*)?\[x\]\s*Request a fresh template/i;
 
 module.exports = async ({ github, context, core }) => {
   const shared = require("../shared.js");
-  const fetchTemplate = require("./fetch-template.js");
+  const { fetchTemplate, qaDocUrl } = require("./fetch-template.js");
   const pr = context.payload.pull_request;
   const body = pr.body || "";
-  const wikiUrl = process.env.QA_WIKI_URL;
 
   const comments = await shared.getComments(github, context, pr.number);
   const existingComment = shared.findComment(comments, shared.BOT_MARKER);
@@ -41,19 +40,21 @@ module.exports = async ({ github, context, core }) => {
   }
 
   try {
-    const templateContent = await fetchTemplate(github, wikiUrl);
-
-    const commentBody = `# QA Test Checklist
+    // Only new checklists read qa.md; a broken qa.md can't fail existing ones.
+    const buildCommentBody = async () => {
+      const templateContent = await fetchTemplate(github, context);
+      return `# QA Test Checklist
 
 **Please fill out this checklist while in Draft mode before marking the PR as Ready for Review.**
 
-See the [QA Workflow Documentation](${wikiUrl}) for full details.
+See the [QA Workflow Documentation](${qaDocUrl(context)}) for full details.
 
 ---
 
 ${templateContent}
 
 ${shared.BOT_MARKER}`;
+    };
 
     if (existingComment) {
       if (shared.isArchived(existingComment.body)) {
@@ -72,7 +73,9 @@ ${shared.BOT_MARKER}`;
         const requestedFresh = FRESH_TEMPLATE_RE.test(existingComment.body);
         const wasEdited =
           !requestedFresh && !shared.isTemplateUnedited(innerContent);
-        const restoredBody = wasEdited ? innerContent : commentBody;
+        const restoredBody = wasEdited
+          ? innerContent
+          : await buildCommentBody();
         const logMessage = requestedFresh
           ? "Found archived checklist (fresh template requested). Replacing with fresh template."
           : wasEdited
@@ -114,7 +117,7 @@ ${shared.BOT_MARKER}`;
       await github.rest.issues.createComment({
         ...shared.repoParams(context),
         issue_number: pr.number,
-        body: commentBody,
+        body: await buildCommentBody(),
       });
       console.log("✅ QA Checklist posted.");
     }

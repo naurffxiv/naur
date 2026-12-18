@@ -1,98 +1,50 @@
+const QA_DOC_PATH = "docs/dev/qa.md";
+
 const TEMPLATE_MARKER_RE =
   /^<!-- QA Checklist Template Start -->([\s\S]*?)^<!-- QA Checklist Template End -->/im;
 const TEMPLATE_HEADER_RE =
   /## Test Checklist Template\s*\n([\s\S]*?)(?=\n## |$)/;
 
-async function fetchUrl(url, retries = 2) {
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
-    try {
-      const res = await fetch(url, {
-        redirect: "follow",
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.text();
-    } catch (err) {
-      clearTimeout(timer);
-      if (attempt < retries) {
-        await new Promise((r) => setTimeout(r, 1000));
-        continue;
-      }
-      throw err;
-    }
+function extractTemplate(content) {
+  const template =
+    content.match(TEMPLATE_MARKER_RE)?.[1]?.trim() ||
+    content.match(TEMPLATE_HEADER_RE)?.[1]?.trim();
+  if (!template) {
+    throw new Error(
+      `Could not find the QA template in ${QA_DOC_PATH}. It needs <!-- QA Checklist Template Start --> and <!-- QA Checklist Template End --> markers, or a '## Test Checklist Template' section.`,
+    );
   }
+  return template;
+}
+
+function qaDocUrl(context) {
+  const { owner, repo } = context.repo;
+  const branch = context.payload.repository.default_branch;
+  return `${context.serverUrl}/${owner}/${repo}/blob/${branch}/${QA_DOC_PATH}`;
 }
 
 /**
- * Fetches the QA checklist template from the given URL.
- * Handles GitHub wiki API, raw githubusercontent fallback, and plain HTTP URLs.
- * Returns the extracted template content string, or throws if unavailable.
+ * Reads the QA checklist template from docs/dev/qa.md on the default branch,
+ * so checklist edits take effect once they are merged.
  */
-module.exports = async function fetchTemplate(github, wikiUrl) {
-  if (!wikiUrl) throw new Error("QA_WIKI_URL not set");
-
-  let content;
-
-  let parsedUrl;
+async function fetchTemplate(github, context) {
+  const { owner, repo } = context.repo;
+  const ref = context.payload.repository.default_branch;
+  let data;
   try {
-    parsedUrl = new URL(wikiUrl);
-  } catch {
-    // malformed URL; fall through to plain fetch below
-  }
-
-  if (
-    parsedUrl?.hostname === "github.com" &&
-    parsedUrl.pathname.includes("/wiki")
-  ) {
-    const cleanUrl = wikiUrl.split("#")[0];
-    const parts = cleanUrl.match(
-      /github\.com\/([^/]+)\/([^/]+)\/wiki\/?([^?#]*)/,
-    );
-    if (parts) {
-      const [, owner, repo, page] = parts;
-      const pageName = page || "Home";
-      console.log(`Fetching wiki page: ${owner}/${repo}/${pageName}`);
-      try {
-        const { data } = await github.rest.repos.getContent({
-          owner,
-          repo: `${repo}.wiki`,
-          path: `${pageName}.md`,
-        });
-        content = Buffer.from(data.content, "base64").toString();
-      } catch (apiErr) {
-        console.warn(`Wiki API fetch failed: ${apiErr.message}`);
-        const rawUrl = `https://raw.githubusercontent.com/wiki/${owner}/${repo}/${pageName}.md`;
-        console.log(`Trying raw wiki URL: ${rawUrl}`);
-        try {
-          content = await fetchUrl(rawUrl);
-        } catch (rawErr) {
-          console.warn(`Raw wiki fetch failed: ${rawErr.message}`);
-        }
-      }
+    ({ data } = await github.rest.repos.getContent({
+      owner,
+      repo,
+      path: QA_DOC_PATH,
+      ref,
+    }));
+  } catch (err) {
+    if (err.status === 404) {
+      throw new Error(`${QA_DOC_PATH} not found on ${ref}.`);
     }
+    throw err;
   }
+  return extractTemplate(Buffer.from(data.content, "base64").toString());
+}
 
-  if (!content) {
-    console.log(`Fetching template from: ${wikiUrl}`);
-    content = await fetchUrl(wikiUrl);
-  }
-
-  if (!content) {
-    throw new Error(`Failed to retrieve content from ${wikiUrl}`);
-  }
-
-  const markerMatch = content.match(TEMPLATE_MARKER_RE);
-  const headerMatch = content.match(TEMPLATE_HEADER_RE);
-  const templateContent = markerMatch?.[1]?.trim() || headerMatch?.[1]?.trim();
-
-  if (!templateContent) {
-    throw new Error(
-      "Could not find QA template markers in the wiki content. Ensure the page contains <!-- QA Checklist Template Start -->...<!-- QA Checklist Template End --> markers or a '## Test Checklist Template' section.",
-    );
-  }
-
-  return templateContent;
-};
+module.exports = { QA_DOC_PATH, extractTemplate, qaDocUrl, fetchTemplate };
