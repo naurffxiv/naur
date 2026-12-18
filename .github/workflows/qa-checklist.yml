@@ -26,7 +26,6 @@ jobs:
         uses: ./.github/actions/post-qa-checklist
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          wiki-url: ${{ vars.QA_WIKI_URL }}
 
   validate-checklist:
     name: Validate QA Checklist

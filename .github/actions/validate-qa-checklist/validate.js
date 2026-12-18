@@ -64,7 +64,7 @@ module.exports = async ({ github, context, core }) => {
 
     if (!checklistComment) {
       errors.push(
-        "❌ **QA Checklist Missing** This PR is being converted to **Draft** so the checklist can be generated. (If it still doesn't appear, please check the 'Post QA Checklist' action logs for configuration errors like a missing Wiki URL).",
+        "❌ **QA Checklist Missing** This PR is being converted to **Draft** so the checklist can be generated. (If it still doesn't appear, please check the 'Post QA Checklist' action logs for configuration errors like a missing or unreadable docs/dev/qa.md on the default branch).",
       );
       errorDetails.push(null);
     } else {

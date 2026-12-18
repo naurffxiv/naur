@@ -4,9 +4,6 @@ inputs:
   github-token:
     description: "GitHub Token"
     required: true
-  wiki-url:
-    description: "URL to the Wiki/Markdown template"
-    required: true
 runs:
   using: "composite"
   steps:
@@ -18,5 +15,4 @@ runs:
           const script = require('${{ github.action_path }}/index.js');
           await script({ github, context, core });
       env:
-        QA_WIKI_URL: ${{ inputs.wiki-url }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
