@@ -12,7 +12,7 @@ The code behind the NAUR Final Fantasy XIV community: the [naurffxiv.com](https:
 | [`services/moddingway`](services/moddingway)         | Discord moderation bot, plus a REST API for its moderation data.        |
 | [`services/authingway`](services/authingway)         | Central auth service: user management, and login for NAUR services outside Discord.                                                    |
 | [`services/findingway`](services/findingway)         | Discord bot that posts Party Finder listings.                              |
-| [`services/clearingway`](services/clearingway)        | Discord bot that gives roles based on FFLogs clears.                       |
+| [`services/clearingway`](services/clearingway)        | Discord bot that checks FFLogs clears. A rewrite of `clearingway_legacy`; it doesn't assign roles yet. |
 | [`services/clearingway_legacy`](services/clearingway_legacy) | Discord bot that gives roles based on FFLogs clears (legacy version).                                       |
 | [`services/apphost`](services/apphost)            | .NET Aspire host that runs the services together locally. |
 | [`packages/shared`](packages/shared)             | TypeScript types shared by the website.                                    |
