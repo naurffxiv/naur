@@ -1,161 +1,75 @@
 # findingway
 
-Inspired and indebted to the [Rust project of the same name](https://github.com/epitaque/findingway/) by [epitaque](https://github.com/epitaque). You can see it in action in [Aether PUG DSR](https://discord.gg/aetherpugdsr) in the #pf-checks channel.
+Discord bot that posts Party Finder listings. Every three minutes it reads the listings on [xivpf.com](https://xivpf.com/listings), then replaces its messages in each configured Discord channel with the current ones. The listings aren't always accurate, and they include private parties.
 
-findingway scrapes https://xivpf.com/listings every 3 minutes, collects the resulting listings, and posts them onto a Discord channel of your choice. Note that xivpf.com is not particularly accurate and includes private listings; there does not seem to be a way to segment them out at the current time.
+It also counts the words used in Dancing Mad (Ultimate) listings, stores the counts in Redis, and posts a summary about once an hour.
+
+[Originally written](https://github.com/joshsymonds/findingway) by Josh Symonds, and inspired by the Rust project of the same name by [epitaque](https://github.com/epitaque).
+
+Run every command below from `services/findingway`.
 
 ## Running
 
-findingway ingests its configuration file at `./config.yaml` to determine what to parse.
+> [!IMPORTANT]
+> You can't run findingway with only your own accounts yet. It needs certificate files and a login for NAUR's Redis server, which you can't create yourself. You can still [run the tests](#tests) and work on the code without them.
 
-findingway requires one environment variable to start:
+With those files and values in place, start it with Docker:
 
-- **DISCORD_TOKEN**: You have to create a [Discord bot for findingway](https://discord.com/developers/applications). Once you've done so, you can add the bot token here.
-
-findingway also accepts one optional environment variable:
-
-- **ONCE**: If present, findingway will run only once and then exit successfully. Otherwise it will run perpetually and update the target channel every three minutes.
-
-I'm not totally sure if findingway can "just run" in other Discords, even if added. The emojis it uses are present only in APD, and bots can't always use emojis across Discords. If it can't be run in other Discords, I can create a configuration file for mapping roles and jobs to emojis -- someone just open an issue and let me know.
-
-## Deployment
-
-The repository automatically builds Docker images; you can access them if you want to run findingway in your own Discord.
-
-I run this in Fargate for Aether PUG DSR. Here's a task definition you might find useful:
-
+```bash
+docker compose up --build
 ```
-{
-  "ipcMode": null,
-  "executionRoleArn": "arn:aws:iam::AWS_ACCOUNT_ID:role/ecsTaskExecutionRole",
-  "containerDefinitions": [
-    {
-      "dnsSearchDomains": null,
-      "environmentFiles": null,
-      "logConfiguration": {
-        "logDriver": "awslogs",
-        "secretOptions": null,
-        "options": {
-          "awslogs-group": "/ecs/findingway",
-          "awslogs-region": "us-east-1",
-          "awslogs-stream-prefix": "ecs"
-        }
-      },
-      "entryPoint": null,
-      "portMappings": [],
-      "command": null,
-      "linuxParameters": null,
-      "cpu": 0,
-      "environment": [
-        {
-          "name": "DATA_CENTRE",
-          "value": "Aether"
-        },
-        {
-          "name": "DISCORD_CHANNEL_ID",
-          "value": "your discord channel ID"
-        },
-        {
-          "name": "DISCORD_TOKEN",
-          "value": "your discord token"
-        },
-        {
-          "name": "DUTY",
-          "value": "Dragonsong's Reprise (Ultimate)"
-        }
-      ],
-      "resourceRequirements": null,
-      "ulimits": null,
-      "dnsServers": null,
-      "mountPoints": [],
-      "workingDirectory": null,
-      "secrets": null,
-      "dockerSecurityOptions": null,
-      "memory": null,
-      "memoryReservation": null,
-      "volumesFrom": [],
-      "stopTimeout": null,
-      "image": "ghcr.io/veraticus/findingway:main",
-      "startTimeout": null,
-      "firelensConfiguration": null,
-      "dependsOn": null,
-      "disableNetworking": null,
-      "interactive": null,
-      "healthCheck": null,
-      "essential": true,
-      "links": null,
-      "hostname": null,
-      "extraHosts": null,
-      "pseudoTerminal": null,
-      "user": null,
-      "readonlyRootFilesystem": null,
-      "dockerLabels": null,
-      "systemControls": null,
-      "privileged": null,
-      "name": "findingway"
-    }
-  ],
-  "placementConstraints": [],
-  "memory": "512",
-  "taskRoleArn": "arn:aws:iam::AWS_ACCOUNT_ID:role/ecsTaskExecutionRole",
-  "compatibilities": [
-    "EC2",
-    "FARGATE"
-  ],
-  "taskDefinitionArn": "arn:aws:ecs:us-east-1:AWS_ACCOUNT_ID:task-definition/findingway:1",
-  "family": "findingway",
-  "requiresAttributes": [
-    {
-      "targetId": null,
-      "targetType": null,
-      "value": null,
-      "name": "com.amazonaws.ecs.capability.logging-driver.awslogs"
-    },
-    {
-      "targetId": null,
-      "targetType": null,
-      "value": null,
-      "name": "ecs.capability.execution-role-awslogs"
-    },
-    {
-      "targetId": null,
-      "targetType": null,
-      "value": null,
-      "name": "com.amazonaws.ecs.capability.docker-remote-api.1.19"
-    },
-    {
-      "targetId": null,
-      "targetType": null,
-      "value": null,
-      "name": "com.amazonaws.ecs.capability.task-iam-role"
-    },
-    {
-      "targetId": null,
-      "targetType": null,
-      "value": null,
-      "name": "com.amazonaws.ecs.capability.docker-remote-api.1.18"
-    },
-    {
-      "targetId": null,
-      "targetType": null,
-      "value": null,
-      "name": "ecs.capability.task-eni"
-    }
-  ],
-  "pidMode": null,
-  "requiresCompatibilities": [
-    "FARGATE"
-  ],
-  "networkMode": "awsvpc",
-  "runtimePlatform": {
-    "operatingSystemFamily": "LINUX",
-    "cpuArchitecture": null
-  },
-  "cpu": "256",
-  "revision": 1,
-  "status": "ACTIVE",
-  "inferenceAccelerators": null,
-  "proxyConfiguration": null,
-  "volumes": []
-}
+
+It's running when the log says `Starting findingway...`. Stop it with `docker compose down`.
+
+### Environment variables
+
+Docker reads these from a `.env` file in this folder. Never commit it.
+
+| Variable         | Required | Description                                                                                        |
+| ---------------- | -------- | -------------------------------------------------------------------------------------------------- |
+| `DISCORD_TOKEN`  | Yes      | Token of your [Discord bot](https://discord.com/developers/applications).                          |
+| `REDIS_USER`     | Yes      | Redis username.                                                                                    |
+| `REDIS_PASSWORD` | Yes      | Redis password.                                                                                    |
+| `ONCE`           | No       | Set it to `true` to post once and exit. Leave it unset to keep running.                            |
+| `TOKENS_ONLY`    | No       | Set it to any value, even `false`, to print the word counts and exit. Doesn't use `DISCORD_TOKEN`. |
+
+`docker-compose.yml` doesn't pass `ONCE` or `TOKENS_ONLY` from `.env`. Set them on the command line:
+
+```bash
+docker compose run --rm --build -e ONCE=true findingway
+docker compose run --rm --build -e TOKENS_ONLY=true findingway
 ```
+
+### Files
+
+| File                         | In the repo | Description                                                   |
+| ---------------------------- | ----------- | ------------------------------------------------------------- |
+| [`config.yaml`](config.yaml) | Yes         | The channels to post in, each with its duty and data centres. |
+| `naur.crt`, `naur.key`       | No          | Client certificate and key for Redis.                         |
+| `hyddwn-ca.crt`              | No          | Certificate authority of the Redis server.                    |
+
+To post in your own server, replace the channel IDs in `config.yaml` with yours and don't commit the change. Two things are set in the code instead: the channel for the word counts (`tokenChannelId` in [`main.go`](main.go)) and the emoji IDs (in [`internal/ffxiv`](internal/ffxiv)). The emojis belong to NAUR's Findingway application, so they won't show from your own bot.
+
+## Tests
+
+You need [Go](https://go.dev/doc/install), in the version set in [`go.mod`](go.mod) or newer.
+
+```bash
+go test ./...
+```
+
+The tests use a built-in fake Redis. Leave `DISCORD_TOKEN` unset: with it, some tests connect to Discord.
+
+`make test` also checks for race conditions and measures coverage. It needs a C compiler, which Windows doesn't include.
+
+## Make commands
+
+| Command             | What it does                                                                                                            |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `make test`         | Runs the tests with race checks and coverage.                                                                           |
+| `make build`        | Builds a Linux program.                                                                                                 |
+| `make format`       | Formats the code with [`goimports`](https://pkg.go.dev/golang.org/x/tools/cmd/goimports).                               |
+| `make lint`         | Checks the code with [`golangci-lint`](https://golangci-lint.run/docs/welcome/install/).                                |
+| `make lint-fix`     | The same, and fixes what it can.                                                                                        |
+| `make tokens`       | Doesn't work: `docker compose run` has no `--env-file` option. Use the [`TOKENS_ONLY` command](#environment-variables). |
+| `make redis-docker` | Starts a local Redis container. findingway can't use it: its Redis address is in the code.                              |
