@@ -35,6 +35,8 @@ Each service README leads with its main way to run it, usually Docker:
 | `authingway`                                  | .NET SDK                  |
 | `findingway`, `clearingway`, `clearingway_legacy` | Go and golangci-lint  |
 
+To run the hooks on your staged files without committing, use `pnpm prek run`.
+
 Versions are pinned in the repo, not here: `package.json` (`engines`) for Node and pnpm, `global.json` for the .NET SDK, each service's `go.mod` for Go, and `services/moddingway/pyproject.toml` for Python.
 
 The `Makefile` (`make help`) wraps the scripts in `scripts/makefile/`. It is being replaced by Aspire, so this guide doesn't depend on it.
@@ -47,4 +49,4 @@ If your clone has a fork remote, create branches without tracking `origin/main`,
 git switch -c <you>/<branch> --no-track origin/main
 ```
 
-Next: the README of the service you're working on, then the [PR process](workflow.md).
+Next: the README of the service you're working on, then the [PR process](workflow.md). To see how the services fit together, read [Architecture](architecture.md).
