@@ -15,6 +15,7 @@ Name your branch `username/branch-name`. The `main` ruleset rejects branches wit
 - Link a ticket on its own line in the PR description: `Fixes #123`, `Ticket #123`, or `Ticket NA` when there is none. `Closes`, `Resolves` and `Refs` also work. The Ticket Check job fails without one (`.github/actions/extract-pr-ticket/extract.sh`). Dependabot PRs skip it.
 - CI runs only the pipelines for the services you changed. See [CI](ci.md).
 - Check **Needs QA** if the change has behaviour someone can test, and open the PR as a Draft so you can fill in the checklist first. See [QA process](qa.md).
+- Unit tests for new features are encouraged.
 - Update the docs for anything you change in the same PR. The PR template has a box for it.
 
 ## Merging
