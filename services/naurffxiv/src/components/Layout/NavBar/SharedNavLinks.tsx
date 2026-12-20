@@ -45,6 +45,12 @@ export default function SharedNavLinks({
       href: "https://wtfdig.info",
       external: true,
     },
+    {
+      type: "link",
+      label: "LPDU",
+      href: "https://discord.gg/lpdu",
+      external: true,
+    },
     { type: "dropdown", label: "Ultimate", data: ultimateList },
     { type: "dropdown", label: "Savage", data: savageList },
     { type: "dropdown", label: "Criterion", data: criterionList },
