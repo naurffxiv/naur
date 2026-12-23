@@ -122,9 +122,9 @@ Approve if everything works. Otherwise request changes and say what failed.
 
 The QA checklist template lives in this document, in the section below. The QA bot copies it into every PR that has **Needs QA** checked.
 
-In the raw file, the template sits between two comment lines, `QA Checklist Template Start` and `QA Checklist Template End`. They don't show on the rendered page; they tell the bot where the template starts and ends. To change the template, edit the text between them in a PR reviewed by the QA lead, and keep both lines: without them the bot can't find the template and fails. The bot reads this file from `main`, so a change takes effect once it is merged.
+In the raw file, the template sits between two comment lines, `QA Checklist Template Start` and `QA Checklist Template End`. They don't show on the rendered page; they tell the bot where the template starts and ends. To change the template, edit the text between them in a PR reviewed by the QA lead, and keep both lines. Without them, the bot falls back to the `## Test Checklist Template` heading and copies everything up to the next `##` heading. The bot reads this file from `main`, so a change takes effect once it is merged.
 
-<!-- DO NOT EDIT ANYTHING IN BETWEEN QA CHECKLIST TEMPLATE MARKERS. -->
+<!-- Keep the two marker lines below. Edit the template between them. -->
 <!-- This template is used for the QA checklist posted in PRs when "Needs QA" is checked. -->
 
 <!-- QA Checklist Template Start -->
@@ -162,7 +162,7 @@ In the raw file, the template sits between two comment lines, `QA Checklist Temp
 
 ## Troubleshooting
 
-**I checked Needs QA but no checklist appeared.** Open the "Post QA Checklist" run in the PR's checks. It fails with a message naming this file if the file is missing on `main` or the markers are gone.
+**I checked Needs QA but no checklist appeared.** Open the "Post QA Checklist" run in the PR's checks. It fails with a message naming this file if the file is missing on `main`, or if both the markers and the `## Test Checklist Template` heading are gone.
 
 **Can I uncheck Needs QA?** Yes. The bot archives the checklist comment in place, and re-checking restores it. To start over instead, check "Request a fresh template" in the archived comment before re-checking **Needs QA**.
 
