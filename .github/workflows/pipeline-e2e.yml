@@ -82,7 +82,9 @@ jobs:
       - name: Run E2E Tests
         id: playwright
         continue-on-error: true
-        run: pnpm exec playwright test 2>&1 | tee e2e_output.txt
+        run: |
+          set -o pipefail
+          pnpm exec playwright test 2>&1 | tee e2e_output.txt
 
       - name: Report E2E Status
         if: always()
