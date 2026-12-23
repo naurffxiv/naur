@@ -29,6 +29,7 @@
     "@mui/material": "^9.3.0",
     "@mui/material-nextjs": "^9.3.0",
     "@mui/x-data-grid": "^9.10.1",
+    "@naur/guide-components": "workspace:*",
     "@naur/shared": "workspace:*",
     "@next/mdx": "16.4.6",
     "@stefanprobst/rehype-extract-toc": "^3.0.0",

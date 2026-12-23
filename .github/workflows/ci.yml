@@ -47,6 +47,7 @@ jobs:
               - *ci
               - 'services/naurffxiv/**'
               - 'tests/naurffxiv/**'
+              - 'packages/**'
               - '.github/workflows/pipeline-node.yml'
               - '.github/workflows/deploy-pr-netlify.yml'
               - '.github/workflows/deploy-netlify.yml'
@@ -54,6 +55,7 @@ jobs:
               - 'services/naurffxiv/src/**'
               - 'services/naurffxiv/*.config.*'
               - 'services/naurffxiv/package.json'
+              - 'packages/**'
             moddingway:
               - *ci
               - 'services/moddingway/**'

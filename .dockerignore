@@ -14,6 +14,8 @@
 !services/naurffxiv/**
 !packages/shared/
 !packages/shared/**
+!packages/guide-components/
+!packages/guide-components/**
 #!services/raidingway/
 #!services/raidingway/**
 

@@ -1,0 +1,26 @@
+# Guide components package configuration
+orphan: true
+repos:
+  - repo: builtin
+    hooks:
+      - id: trailing-whitespace
+        priority: 0
+      - id: end-of-file-fixer
+        priority: 1
+
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier
+        entry: npx prettier --write --ignore-unknown --cache
+        language: system
+        files: \.(ts|tsx|json|yaml|md)$
+        priority: 2
+
+      - id: tsc
+        name: tsc
+        entry: npx tsc --noEmit
+        language: system
+        types_or: [ts, tsx]
+        pass_filenames: false
+        priority: 3

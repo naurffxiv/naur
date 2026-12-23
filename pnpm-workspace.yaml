@@ -1,6 +1,7 @@
 packages:
   - "services/naurffxiv"
   - "packages/shared"
+  - "packages/guide-components"
   - "tests/e2e"
   - "tests/naurffxiv"
 
