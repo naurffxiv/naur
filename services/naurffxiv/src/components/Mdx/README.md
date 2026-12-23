@@ -1,7 +1,7 @@
 # MDX Components
 
 Custom components available in all `.mdx` fight-guide pages.
-They are registered in [`Layout/MdxComponents.js`](./Layout/MdxComponents.js) and require no import in the MDX file itself.
+They are registered in [`Layout/MdxComponents.tsx`](./Layout/MdxComponents.tsx) and require no import in the MDX file itself.
 
 ---
 
@@ -102,7 +102,7 @@ A collapsible dropdown. Optionally links to an external resource and/or provides
   fullscreen
 >
   <iframe
-    src="https://raidplan.io/plan/..."
+    src="https://raidplan.io/plan/.../embed?hide=top"
     width="100%"
     height="720"
     allowFullScreen

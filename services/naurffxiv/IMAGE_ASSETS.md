@@ -28,8 +28,6 @@ Example: `public/images/savage/dawntrail/m1s/banner.avif`
 - **Host images locally.** Don't link to images in the separate `naurffxiv/assets` repo, download them in.
 - **Site-wide UI assets:** a few live loose at the top of `public/images/` (not inside a tier folder), things like the site header background or a placeholder graphic. Everything only ever used from a `.tsx` component (icons, etc.) belongs in `src/assets/` instead, imported as a module, not `public/`.
 
-> **TODO/WIP:** [CONTENT_GUIDE.md](CONTENT_GUIDE.md) covers this from the non-technical contributor's side (editing via GitHub's web editor, frontmatter, opening a PR). It's drafted but not yet finalized/reviewed.
-
 ## Why it's set up this way
 
 <details>
