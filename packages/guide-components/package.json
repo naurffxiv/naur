@@ -1,0 +1,14 @@
+{
+  "name": "@naur/guide-components",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "exports": {
+    ".": "./index.ts"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0"
+  }
+}

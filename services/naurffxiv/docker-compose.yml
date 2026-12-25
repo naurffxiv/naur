@@ -10,6 +10,7 @@ services:
     volumes:
       - .:/app/services/naurffxiv:z
       - ../../packages/shared:/app/packages/shared:z
+      - ../../packages/guide-components:/app/packages/guide-components:z
       - /app/services/naurffxiv/node_modules
       - /app/services/naurffxiv/.next
     environment:

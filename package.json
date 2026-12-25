@@ -5,6 +5,7 @@
   "workspaces": [
     "services/naurffxiv",
     "packages/shared",
+    "packages/guide-components",
     "tests/e2e"
   ],
   "engines": {
