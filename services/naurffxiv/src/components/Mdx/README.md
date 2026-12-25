@@ -1,7 +1,7 @@
 # MDX Components
 
 Custom components available in all `.mdx` fight-guide pages.
-They are registered in [`Layout/MdxComponents.js`](./Layout/MdxComponents.js) and require no import in the MDX file itself.
+They are registered in [`Layout/MdxComponents.tsx`](./Layout/MdxComponents.tsx) and require no import in the MDX file itself.
 
 ---
 
@@ -12,7 +12,6 @@ They are registered in [`Layout/MdxComponents.js`](./Layout/MdxComponents.js) an
 Standard markdown images are automatically routed through `ImageModal`:
 
 - Displayed as a clickable thumbnail; clicking opens the full-size image in a modal.
-- The thumbnail src has its extension swapped to `.avif`. Make sure an `.avif` version of every image exists (run the sharp conversion script if needed).
 - `width` / `height` are injected at build time by `rehype-img-size` — no need to specify them manually.
 
 ### External links (`[text](https://...)`)
@@ -103,7 +102,7 @@ A collapsible dropdown. Optionally links to an external resource and/or provides
   fullscreen
 >
   <iframe
-    src="https://raidplan.io/plan/..."
+    src="https://raidplan.io/plan/.../embed?hide=top"
     width="100%"
     height="720"
     allowFullScreen
