@@ -108,6 +108,19 @@ h6:hover span.icon-link::before {
   overflow-y: auto;
 }
 
+.footnotes {
+  font-size: 85%;
+}
+
+.footnotes > ol > li::marker {
+  content: counter(list-item);
+  font-size: 75%;
+}
+
+[data-footnote-ref="true"]:target {
+  outline: 2px solid var(--tw-prose-counters);
+}
+
 /* callout */
 .callout p {
   margin: 0;
