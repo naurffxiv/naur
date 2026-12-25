@@ -172,6 +172,24 @@ pnpm build
 pnpm start
 ```
 
+## Comparing Built HTML
+
+To prove a refactor doesn't change any page, compare your branch with `main` and paste the result in your PR. Merge the latest `main` into your branch first, or changes merged since you branched show up as yours. From the repo root, on your branch:
+
+```bash
+pnpm --filter naurffxiv compare:html
+```
+
+This builds `origin/main` in a temporary worktree, installs and builds your branch, then compares every prerendered page, including the CSS it loads and its tooltip content. JavaScript isn't compared, so check client behavior yourself. It takes a few minutes.
+
+To compare two builds you already have, pass their `.next` folders:
+
+```bash
+pnpm --filter naurffxiv compare:html <before .next folder> <after .next folder>
+```
+
+It exits with 0 when nothing changed, 1 when something changed (the changed pages, then the diff), and 2 on bad input or a failed build. The `<!-- -->` comments in the diff are React text separators, not visible content.
+
 ---
 
 ## Formatting and Linting
