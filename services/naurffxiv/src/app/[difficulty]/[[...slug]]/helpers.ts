@@ -17,6 +17,7 @@ import rehypeSlug from "rehype-slug";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import remarkSectionize from "remark-sectionize";
+import remarkGfm from "remark-gfm";
 import { reservedSlugs } from "@/config/constants";
 
 interface SidebarEntry {
@@ -99,6 +100,7 @@ export const processMdx = cache(
         remarkFrontmatter,
         remarkMdxFrontmatter,
         remarkSectionize,
+        remarkGfm,
       ],
       rehypePlugins: [
         rehypeSlug,

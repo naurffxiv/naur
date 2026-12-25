@@ -11,7 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const withMDX = createMDX({
   extension: /\.mdx?$/,
   options: {
-    remarkPlugins: ["remark-frontmatter", "remark-toc"],
+    remarkPlugins: ["remark-frontmatter", "remark-toc", "remark-gfm"],
     rehypePlugins: [
       "rehype-slug",
       ["rehype-img-size", { dir: "public" }],
