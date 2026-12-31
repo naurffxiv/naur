@@ -1,25 +1,26 @@
 {
-  "ids": [1081],
-  "name": "The Minstrel's Ballad: Necron's Embrace",
-  "difficulty": "Extreme",
+  "ids": [105],
+  "name": "M12S",
+  "difficulty": "Savage",
+  "order": 3,
   "roles": [
     {
-      "name": "EX5 Cleared",
+      "name": "M12S Cleared",
       "type": "Cleared",
       "color": "0x979c9f"
     },
     {
-      "name": "EX5 Reclear",
+      "name": "M12S Reclear",
       "type": "Reclear",
       "color": "0x979c9f"
     },
     {
-      "name": "EX5 Prog",
+      "name": "M12S Prog",
       "type": "Prog",
       "color": "0x979c9f"
     },
     {
-      "name": "EX5 C4X",
+      "name": "M12S C4X",
       "type": "C4X",
       "color": "0x979c9f"
     }

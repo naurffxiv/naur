@@ -250,8 +250,8 @@ func TestInitBotConfig_ProjectConfigs(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.NotNil(t, cfg.GetEncounterByName("The Omega Protocol (Ultimate)"))
-	assert.NotNil(t, cfg.GetEncounterByName("M8S"))
-	assert.NotNil(t, cfg.GetEncounterByName("The Windward Wilds (Extreme)"))
+	assert.NotNil(t, cfg.GetEncounterByName("M12S"))
+	assert.NotNil(t, cfg.GetEncounterByName("The Unmaking (Extreme)"))
 }
 
 func TestDifficulty_Values(t *testing.T) {
@@ -273,6 +273,7 @@ func TestEncounterConfig_JSON(t *testing.T) {
 		"ids": [1, 2],
 		"name": "Test",
 		"difficulty": "Savage",
+		"order": 3,
 		"roles": [
 			{"name": "Tank", "type": "Prog", "color": "#000000"}
 		]
@@ -285,8 +286,17 @@ func TestEncounterConfig_JSON(t *testing.T) {
 	assert.Equal(t, []int{1, 2}, config.IDs)
 	assert.Equal(t, "Test", config.Name)
 	assert.Equal(t, DifficultySavage, config.Difficulty)
+	assert.Equal(t, 3, config.Order)
 	assert.Len(t, config.Roles, 1)
 	assert.Equal(t, "Tank", config.Roles[0].Name)
+}
+
+func TestEncounterConfig_JSON_OrderDefaultsToZero(t *testing.T) {
+	var config EncounterConfig
+	err := json.Unmarshal([]byte(`{"name": "Test"}`), &config)
+
+	assert.NoError(t, err)
+	assert.Equal(t, 0, config.Order)
 }
 
 func TestEncounterRole_JSON(t *testing.T) {
@@ -299,6 +309,42 @@ func TestEncounterRole_JSON(t *testing.T) {
 	assert.Equal(t, "Healer", role.Name)
 	assert.Equal(t, RoleTypeRecleared, role.Type)
 	assert.Equal(t, "#FFFFFF", role.Color)
+}
+func TestEncounterConfig_RoleByType(t *testing.T) {
+	encounter := &EncounterConfig{Roles: []EncounterRole{
+		{Name: "Prog", Type: RoleTypeProg},
+		{Name: "Cleared", Type: RoleTypeCleared},
+		{Name: "Cleared 2", Type: RoleTypeCleared},
+	}}
+
+	assert.Equal(t, "Cleared", encounter.RoleByType(RoleTypeCleared).Name)
+	assert.Equal(t, "Prog", encounter.RoleByType(RoleTypeProg).Name)
+	assert.Nil(t, encounter.RoleByType(RoleTypeC4X))
+}
+
+func TestEncounterRole_ColorValue(t *testing.T) {
+	for _, color := range []string{"0xa3f8e3", "0XA3F8E3", "#a3f8e3", "a3f8e3", " 0xa3f8e3 "} {
+		value, err := (&EncounterRole{Color: color}).ColorValue()
+		assert.NoError(t, err, color)
+		assert.Equal(t, 0xa3f8e3, value, color)
+	}
+
+	for _, color := range []string{"", "0x", "zzzzzz", "0x1000000"} {
+		_, err := (&EncounterRole{Color: color}).ColorValue()
+		assert.Error(t, err, color)
+	}
+}
+
+func TestProjectConfigs_RoleColorsValid(t *testing.T) {
+	cfg, err := InitBotConfig("../../../configs")
+	assert.NoError(t, err)
+
+	for _, encounter := range cfg.GetEncounters() {
+		for _, role := range encounter.Roles {
+			_, err := role.ColorValue()
+			assert.NoError(t, err, "%s: %s", encounter.Name, role.Name)
+		}
+	}
 }
 
 type mockFileInfo struct {

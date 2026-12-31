@@ -2,6 +2,7 @@
   "ids": [1060, 1047, 1039, 1073],
   "name": "The Unending Coil of Bahamut (Ultimate)",
   "difficulty": "Ultimate",
+  "order": 0,
   "roles": [
     {
       "name": "UCoB Cleared",

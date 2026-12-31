@@ -2,6 +2,7 @@
   "ids": [1062, 1050, 1075],
   "name": "The Epic of Alexander (Ultimate)",
   "difficulty": "Ultimate",
+  "order": 2,
   "roles": [
     {
       "name": "TEA Cleared",

@@ -75,19 +75,7 @@ func (cw *Clearingway) initCommandHandler(session *discordgo.Session, loadedEnv 
 	}
 
 	session.AddHandler(func(session *discordgo.Session, ready *discordgo.Ready) {
-		// If env is development, register commands to test guild only
-		// If this is a blank string, commands are registered globally
-		testingGuildId := ""
-		if loadedEnv.ENV == env.Development {
-			testingGuildId = loadedEnv.DISCORD_TESTING_GUILD_ID
-			if testingGuildId == "" {
-				log.Printf("DISCORD_TESTING_GUILD_ID not set - registering development commands globally")
-			}
-		}
-
-		if err := handler.RegisterAll(session, testingGuildId); err != nil {
-			log.Printf("Error registering commands: %v", err)
-		}
+		cw.onReady(session, ready, handler, loadedEnv)
 	})
 
 	session.AddHandler(func(session *discordgo.Session, inter *discordgo.InteractionCreate) {
@@ -98,6 +86,31 @@ func (cw *Clearingway) initCommandHandler(session *discordgo.Session, loadedEnv 
 	})
 
 	return handler
+}
+
+// onReady - Registers commands and ensures configured roles exist in each guild the bot is in
+func (cw *Clearingway) onReady(session Session, ready *discordgo.Ready, handler *CommandHandler, loadedEnv *env.Env) {
+	// If env is development, register commands to test guild only
+	// If this is a blank string, commands are registered globally
+	testingGuildId := ""
+	if loadedEnv.ENV == env.Development {
+		testingGuildId = loadedEnv.DISCORD_TESTING_GUILD_ID
+		if testingGuildId == "" {
+			log.Printf("DISCORD_TESTING_GUILD_ID not set - registering development commands globally")
+		}
+	}
+
+	if err := handler.RegisterAll(session, testingGuildId); err != nil {
+		log.Printf("Error registering commands: %v", err)
+	}
+
+	// The bot is only expected to be in one guild, but handle every guild it is in
+	for _, guild := range ready.Guilds {
+		// Each role is logged by ensureGuildRoles; only failures need logging here
+		if _, err := ensureGuildRoles(session, guild.ID, cw.Config); err != nil {
+			log.Printf("Error ensuring roles in guild %s: %v", guild.ID, err)
+		}
+	}
 }
 
 // Start - Opens the Discord session

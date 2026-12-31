@@ -8,6 +8,10 @@
   // String signifying the difficulty of the encounter, i.e. "Extreme", "Savage", "Ultimate".
   "difficulty": "<difficulty>",
 
+  // Integer signifying the display order of the encounter within its difficulty, lower values are shown first.
+  // Encounters with the same order are sorted by name.
+  "order": <order>,
+
   // Array of roles, each role is an object with a name, type, and a color.
   "roles": [
     {

@@ -2,6 +2,7 @@
   "ids": [1068, 1077],
   "name": "The Omega Protocol (Ultimate)",
   "difficulty": "Ultimate",
+  "order": 4,
   "roles": [
     {
       "name": "TOP Cleared",

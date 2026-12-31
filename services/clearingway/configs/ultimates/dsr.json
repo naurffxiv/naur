@@ -2,6 +2,7 @@
   "ids": [1065, 1076],
   "name": "Dragonsong's Reprise (Ultimate)",
   "difficulty": "Ultimate",
+  "order": 3,
   "roles": [
     {
       "name": "DSR Cleared",
