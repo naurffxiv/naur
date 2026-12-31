@@ -72,9 +72,7 @@ func (cfg *BotConfig) parseConfigFile(path string, info os.FileInfo, err error) 
 	// Determine config type based on directory structure
 	lastDirInPath := filepath.Base(filepath.Dir(path))
 	switch lastDirInPath {
-	case "ultimates":
-	case "savages":
-	case "extremes":
+	case "ultimates", "savages", "extremes":
 		if err := cfg.parseEncounterConfig(path, file); err != nil {
 			return err
 		}

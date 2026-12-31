@@ -4,22 +4,22 @@
   "difficulty": "Ultimate",
   "roles": [
     {
-      "name": "Fru Cleared",
+      "name": "FRU Cleared",
       "type": "Cleared",
       "color": "0xa3f8e3"
     },
     {
-      "name": "Fru Reclear",
+      "name": "FRU Reclear",
       "type": "Reclear",
       "color": "0x979c9f"
     },
     {
-      "name": "Fru Prog",
+      "name": "FRU Prog",
       "type": "Prog",
       "color": "0x979c9f"
     },
     {
-      "name": "Fru C4X",
+      "name": "FRU C4X",
       "type": "C4X",
       "color": "0x979c9f"
     },
@@ -28,5 +28,5 @@
       "type": "Name Color",
       "color": "0xa3f8e3"
     }
-  ] 
+  ]
 }

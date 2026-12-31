@@ -1,6 +1,7 @@
 package clearingway
 
 import (
+	"clearingway/internal/fflogs"
 	"clearingway/internal/lodestone"
 	"context"
 	"errors"
@@ -11,17 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-type MockFFLogs struct {
-	CheckCharacterClearFunc func(ctx context.Context, lodestoneId, encounterId int64) (bool, error)
-}
-
-func (m *MockFFLogs) CheckCharacterClear(ctx context.Context, lodestoneId, encounterId int64) (bool, error) {
-	if m.CheckCharacterClearFunc != nil {
-		return m.CheckCharacterClearFunc(ctx, lodestoneId, encounterId)
-	}
-	return false, nil
-}
 
 func TestGetClearsCommand_CommandMetadata(t *testing.T) {
 	cw := &Clearingway{}
@@ -45,10 +35,10 @@ func TestGetClearsCommand_CommandMetadata(t *testing.T) {
 func TestGetClearsCommand_Handler_HasClears(t *testing.T) {
 	cw := &Clearingway{
 		FFLogs: &MockFFLogs{
-			CheckCharacterClearFunc: func(ctx context.Context, lodestoneId, encounterId int64) (bool, error) {
+			CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]fflogs.EncounterClear, error) {
 				assert.Equal(t, int64(12345), lodestoneId)
-				assert.Equal(t, int64(1000), encounterId)
-				return true, nil
+				assert.Equal(t, []int64{1000}, encounterIds)
+				return map[int64]fflogs.EncounterClear{1000: {Cleared: true}}, nil
 			},
 		},
 	}
@@ -95,8 +85,8 @@ func TestGetClearsCommand_Handler_HasClears(t *testing.T) {
 func TestGetClearsCommand_Handler_NoClears(t *testing.T) {
 	cw := &Clearingway{
 		FFLogs: &MockFFLogs{
-			CheckCharacterClearFunc: func(ctx context.Context, lodestoneId, encounterId int64) (bool, error) {
-				return false, nil
+			CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]fflogs.EncounterClear, error) {
+				return map[int64]fflogs.EncounterClear{1000: {}}, nil
 			},
 		},
 	}
@@ -233,8 +223,8 @@ func TestGetClearsCommand_Handler_FFLogsError(t *testing.T) {
 
 	cw := &Clearingway{
 		FFLogs: &MockFFLogs{
-			CheckCharacterClearFunc: func(ctx context.Context, lodestoneId, encounterId int64) (bool, error) {
-				return false, fflogsError
+			CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]fflogs.EncounterClear, error) {
+				return nil, fflogsError
 			},
 		},
 	}
@@ -278,77 +268,37 @@ func TestGetClearsCommand_Handler_FFLogsError(t *testing.T) {
 	assert.Equal(t, "Error retrieving player clears. Please try again later.", respondedContent)
 }
 
-// ============== LodestoneCommand ==============
-
-type MockLodestone struct {
-	SearchCharacterLodestoneIDFunc    func(ctx context.Context, name, world string) (int64, error)
-	IsCharacterOwnedByDiscordUserFunc func(ctx context.Context, lodestoneId int64, discordId string) (bool, error)
-}
-
-func (m *MockLodestone) SearchCharacterLodestoneID(ctx context.Context, name, world string) (int64, error) {
-	if m.SearchCharacterLodestoneIDFunc != nil {
-		return m.SearchCharacterLodestoneIDFunc(ctx, name, world)
+func TestGetClearsCommand_Handler_EncounterError(t *testing.T) {
+	cw := &Clearingway{
+		FFLogs: fflogsReturning(map[int64]fflogs.EncounterClear{
+			1000: {Err: errors.New("invalid encounter id")},
+		}),
 	}
-	return 0, nil
-}
-
-func (m *MockLodestone) IsCharacterOwnedByDiscordUser(ctx context.Context, lodestoneId int64, discordId string) (bool, error) {
-	if m.IsCharacterOwnedByDiscordUserFunc != nil {
-		return m.IsCharacterOwnedByDiscordUserFunc(ctx, lodestoneId, discordId)
-	}
-	return false, nil
-}
-
-func (m *MockLodestone) CharacterURL(lodestoneId int64) string {
-	return fmt.Sprintf("https://lodestone.test/character/%d/", lodestoneId)
-}
-
-func (m *MockLodestone) ProfileSettingsURL() string {
-	return "https://lodestone.test/my/setting/profile/"
-}
-
-// lodestoneInteraction - Builds a guild /lodestone interaction from user 123456789
-func lodestoneInteraction(firstName, lastName, world string) *discordgo.InteractionCreate {
-	return &discordgo.InteractionCreate{
+	session := NewRecordingSession()
+	interaction := &discordgo.InteractionCreate{
 		Interaction: &discordgo.Interaction{
-			ID:     "test-interaction-id",
-			Type:   discordgo.InteractionApplicationCommand,
-			Member: &discordgo.Member{User: &discordgo.User{ID: "123456789"}},
+			Type: discordgo.InteractionApplicationCommand,
 			Data: discordgo.ApplicationCommandInteractionData{
-				Name: "lodestone",
+				Name: "getclears",
 				Options: []*discordgo.ApplicationCommandInteractionDataOption{
-					{Name: "first_name", Type: discordgo.ApplicationCommandOptionString, Value: firstName},
-					{Name: "last_name", Type: discordgo.ApplicationCommandOptionString, Value: lastName},
-					{Name: "world", Type: discordgo.ApplicationCommandOptionString, Value: world},
+					{Name: "lodestone_id", Type: discordgo.ApplicationCommandOptionInteger, Value: float64(12345)},
+					{Name: "encounter_id", Type: discordgo.ApplicationCommandOptionInteger, Value: float64(1000)},
 				},
 			},
 		},
 	}
+
+	err := cw.GetClearsCommand().Handler(session, interaction)
+
+	assert.NoError(t, err)
+	assert.Equal(t, "Error retrieving player clears. Please try again later.", session.Content)
 }
 
-// lodestoneTestSession - Returns a mock session recording response types and the final edited content
-type lodestoneTestSession struct {
-	MockSession
-	ResponseTypes []discordgo.InteractionResponseType
-	Content       string
-	Edited        bool
-}
+// ============== LodestoneCommand ==============
 
-func newLodestoneTestSession() *lodestoneTestSession {
-	s := &lodestoneTestSession{}
-	s.InteractionRespondFunc = func(interaction *discordgo.Interaction, response *discordgo.InteractionResponse, options ...discordgo.RequestOption) error {
-		s.ResponseTypes = append(s.ResponseTypes, response.Type)
-		if response.Data != nil {
-			s.Content = response.Data.Content
-		}
-		return nil
-	}
-	s.InteractionResponseEditFunc = func(interaction *discordgo.Interaction, edit *discordgo.WebhookEdit, options ...discordgo.RequestOption) (*discordgo.Message, error) {
-		s.Edited = true
-		s.Content = *edit.Content
-		return nil, nil
-	}
-	return s
+// lodestoneInteraction - Builds a guild /lodestone interaction from user 123456789
+func lodestoneInteraction(firstName, lastName, world string) *discordgo.InteractionCreate {
+	return characterInteraction("lodestone", firstName, lastName, world)
 }
 
 func TestLodestoneCommand_CommandMetadata(t *testing.T) {
@@ -381,7 +331,7 @@ func TestLodestoneCommand_Handler_FoundAndOwned(t *testing.T) {
 			},
 		},
 	}
-	session := newLodestoneTestSession()
+	session := NewRecordingSession()
 
 	err := cw.LodestoneCommand().Handler(session, lodestoneInteraction("alicja", "TESTER", "gilgamesh"))
 
@@ -405,7 +355,7 @@ func TestLodestoneCommand_Handler_FoundNotOwned(t *testing.T) {
 			},
 		},
 	}
-	session := newLodestoneTestSession()
+	session := NewRecordingSession()
 
 	err := cw.LodestoneCommand().Handler(session, lodestoneInteraction("Alicja", "Tester", "Gilgamesh"))
 
@@ -426,7 +376,7 @@ func TestLodestoneCommand_Handler_OwnershipError(t *testing.T) {
 			},
 		},
 	}
-	session := newLodestoneTestSession()
+	session := NewRecordingSession()
 
 	err := cw.LodestoneCommand().Handler(session, lodestoneInteraction("Alicja", "Tester", "Gilgamesh"))
 
@@ -460,7 +410,7 @@ func TestLodestoneCommand_Handler_SearchErrors(t *testing.T) {
 					},
 				},
 			}
-			session := newLodestoneTestSession()
+			session := NewRecordingSession()
 
 			err := cw.LodestoneCommand().Handler(session, lodestoneInteraction("Alicja", "Tester", "Gilgamesh"))
 
@@ -481,7 +431,7 @@ func TestLodestoneCommand_Handler_InvalidWorld(t *testing.T) {
 			},
 		},
 	}
-	session := newLodestoneTestSession()
+	session := NewRecordingSession()
 
 	err := cw.LodestoneCommand().Handler(session, lodestoneInteraction("Alicja", "Tester", "Narnia"))
 
@@ -493,7 +443,7 @@ func TestLodestoneCommand_Handler_InvalidWorld(t *testing.T) {
 
 func TestLodestoneCommand_Handler_InvalidName(t *testing.T) {
 	cw := &Clearingway{Lodestone: &MockLodestone{}}
-	session := newLodestoneTestSession()
+	session := NewRecordingSession()
 
 	err := cw.LodestoneCommand().Handler(session, lodestoneInteraction("A", "Tester", "Gilgamesh"))
 
@@ -514,14 +464,4 @@ func TestLodestoneCommand_Handler_DeferError(t *testing.T) {
 	err := cw.LodestoneCommand().Handler(session, lodestoneInteraction("Alicja", "Tester", "Gilgamesh"))
 
 	assert.ErrorIs(t, err, expectedErr)
-}
-
-func TestInteractionUserID(t *testing.T) {
-	guild := &discordgo.InteractionCreate{Interaction: &discordgo.Interaction{Member: &discordgo.Member{User: &discordgo.User{ID: "guild-user"}}}}
-	dm := &discordgo.InteractionCreate{Interaction: &discordgo.Interaction{User: &discordgo.User{ID: "dm-user"}}}
-	none := &discordgo.InteractionCreate{Interaction: &discordgo.Interaction{}}
-
-	assert.Equal(t, "guild-user", interactionUserID(guild))
-	assert.Equal(t, "dm-user", interactionUserID(dm))
-	assert.Empty(t, interactionUserID(none))
 }

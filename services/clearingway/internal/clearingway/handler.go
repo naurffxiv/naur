@@ -49,6 +49,21 @@ func (cmdHandler *CommandHandler) Register(cmd Command) {
 
 // HandleInteraction - Processes an incoming Discord interaction and executes the appropriate command.
 func (cmdHandler *CommandHandler) HandleInteraction(session Session, inter *discordgo.InteractionCreate) error {
+	// Autocomplete interactions can only be answered with choices; we don't use these atm
+	// These may also come from stale commands registered to the same application
+	if inter.Type == discordgo.InteractionApplicationCommandAutocomplete {
+		err := session.InteractionRespond(inter.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionApplicationCommandAutocompleteResult,
+			Data: &discordgo.InteractionResponseData{
+				Choices: []*discordgo.ApplicationCommandOptionChoice{},
+			},
+		})
+		if err != nil {
+			return fmt.Errorf("failed to respond to autocomplete interaction: %w", err)
+		}
+		return nil
+	}
+
 	// Ensure the interaction is a command
 	if inter.Type != discordgo.InteractionApplicationCommand {
 		err := session.InteractionRespond(inter.Interaction, &discordgo.InteractionResponse{

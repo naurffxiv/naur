@@ -13,7 +13,7 @@ func cleanupEnv() {
 	_ = os.Unsetenv("FFLOGS_CLIENT_ID")
 	_ = os.Unsetenv("FFLOGS_CLIENT_SECRET")
 	_ = os.Unsetenv("DISCORD_TOKEN")
-	_ = os.Unsetenv("DISCORD_TEST_GUILD_ID")
+	_ = os.Unsetenv("DISCORD_TESTING_GUILD_ID")
 }
 
 func TestLoadEnv_Success_Development(t *testing.T) {
@@ -24,7 +24,7 @@ func TestLoadEnv_Success_Development(t *testing.T) {
 	_ = os.Setenv("FFLOGS_CLIENT_ID", "test-client-id")
 	_ = os.Setenv("FFLOGS_CLIENT_SECRET", "test-client-secret")
 	_ = os.Setenv("DISCORD_TOKEN", "test-discord-token")
-	_ = os.Setenv("DISCORD_TEST_GUILD_ID", "test-guild-id")
+	_ = os.Setenv("DISCORD_TESTING_GUILD_ID", "test-guild-id")
 
 	env, err := LoadEnv()
 
@@ -35,7 +35,7 @@ func TestLoadEnv_Success_Development(t *testing.T) {
 	assert.Equal(t, "test-client-id", env.FFLOGS_CLIENT_ID)
 	assert.Equal(t, "test-client-secret", env.FFLOGS_CLIENT_SECRET)
 	assert.Equal(t, "test-discord-token", env.DISCORD_TOKEN)
-	assert.Equal(t, "test-guild-id", env.DISCORD_TEST_GUILD_ID)
+	assert.Equal(t, "test-guild-id", env.DISCORD_TESTING_GUILD_ID)
 }
 
 func TestLoadEnv_Success_Production(t *testing.T) {
@@ -56,7 +56,7 @@ func TestLoadEnv_Success_Production(t *testing.T) {
 	assert.Equal(t, "prod-client-id", env.FFLOGS_CLIENT_ID)
 	assert.Equal(t, "prod-client-secret", env.FFLOGS_CLIENT_SECRET)
 	assert.Equal(t, "prod-discord-token", env.DISCORD_TOKEN)
-	assert.Equal(t, "", env.DISCORD_TEST_GUILD_ID)
+	assert.Equal(t, "", env.DISCORD_TESTING_GUILD_ID)
 }
 
 func TestLoadEnv_Error_ENVNotSet(t *testing.T) {
@@ -150,7 +150,7 @@ func TestLoadEnv_Error_DISCORD_TOKENNotSet(t *testing.T) {
 	assert.Contains(t, err.Error(), "DISCORD_TOKEN not set in environment")
 }
 
-func TestLoadEnv_OptionalDISCORD_TEST_GUILD_IDNotSet(t *testing.T) {
+func TestLoadEnv_OptionalDISCORD_TESTING_GUILD_IDNotSet(t *testing.T) {
 	defer cleanupEnv()
 
 	_ = os.Setenv("ENV", "development")
@@ -163,7 +163,7 @@ func TestLoadEnv_OptionalDISCORD_TEST_GUILD_IDNotSet(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.NotNil(t, env)
-	assert.Equal(t, "", env.DISCORD_TEST_GUILD_ID)
+	assert.Equal(t, "", env.DISCORD_TESTING_GUILD_ID)
 }
 
 func TestEnvType_Values(t *testing.T) {

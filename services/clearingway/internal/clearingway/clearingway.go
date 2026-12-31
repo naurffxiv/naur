@@ -12,6 +12,17 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
+type FFLogsInterface interface {
+	CheckCharacterClears(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]fflogs.EncounterClear, error)
+}
+
+type LodestoneInterface interface {
+	SearchCharacterLodestoneID(ctx context.Context, name, world string) (int64, error)
+	IsCharacterOwnedByDiscordUser(ctx context.Context, lodestoneId int64, discordId string) (bool, error)
+	CharacterURL(lodestoneId int64) string
+	ProfileSettingsURL() string
+}
+
 type Clearingway struct {
 	Config         *config.BotConfig
 	Discord        *discord.Discord
@@ -55,6 +66,7 @@ func (cw *Clearingway) initCommandHandler(session *discordgo.Session, loadedEnv 
 	handler := NewCommandHandler()
 
 	handler.Register(cw.PingCommand())
+	handler.Register(cw.ClearsCommand())
 
 	if loadedEnv.ENV == env.Development {
 		log.Printf("Development environment set - registering non-production commands")
@@ -67,7 +79,10 @@ func (cw *Clearingway) initCommandHandler(session *discordgo.Session, loadedEnv 
 		// If this is a blank string, commands are registered globally
 		testingGuildId := ""
 		if loadedEnv.ENV == env.Development {
-			testingGuildId = loadedEnv.DISCORD_TEST_GUILD_ID
+			testingGuildId = loadedEnv.DISCORD_TESTING_GUILD_ID
+			if testingGuildId == "" {
+				log.Printf("DISCORD_TESTING_GUILD_ID not set - registering development commands globally")
+			}
 		}
 
 		if err := handler.RegisterAll(session, testingGuildId); err != nil {

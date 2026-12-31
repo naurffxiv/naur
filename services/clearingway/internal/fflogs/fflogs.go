@@ -4,7 +4,11 @@ import (
 	"clearingway/internal/env"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"log"
+	"slices"
+	"sync"
 	"time"
 
 	"github.com/hasura/go-graphql-client"
@@ -13,7 +17,13 @@ import (
 )
 
 type GraphQLClientInterface interface {
-	Query(ctx context.Context, q interface{}, variables map[string]interface{}, opts ...graphql.Option) error
+	ExecRaw(ctx context.Context, query string, variables map[string]interface{}, opts ...graphql.Option) ([]byte, error)
+}
+
+// EncounterClear - Whether a character has cleared an encounter, or the error FFLogs returned for it
+type EncounterClear struct {
+	Cleared bool
+	Err     error
 }
 
 type FFLogs struct {
@@ -21,6 +31,9 @@ type FFLogs struct {
 	ClientSecret  string
 	OAuthToken    *oauth2.Token
 	GraphQLClient GraphQLClientInterface
+
+	// mu guards OAuthToken and GraphQLClient, as queries may be executed concurrently
+	mu sync.Mutex
 }
 
 // Init - Initializes the FFLogs struct by generating an OAuth token and setting up the GraphQL client
@@ -64,34 +77,57 @@ func (ffl *FFLogs) RefreshOAuthClient(ctx context.Context) {
 	ffl.GraphQLClient = ffl.newGraphQLClient(ctx)
 }
 
-// CheckCharacterClear - Fetches character rankings for a given lodestoneId and encounterId.
-// Returns false if "totalKills" is not present in the EncounterRankings or 0, true otherwise
-func (ffl *FFLogs) CheckCharacterClear(ctx context.Context, lodestoneId, encounterId int64) (bool, error) {
-	// Check if token is expired and refresh if necessary
+// client - Returns the GraphQL client, refreshing the OAuth token first if it has expired
+func (ffl *FFLogs) client(ctx context.Context) GraphQLClientInterface {
+	ffl.mu.Lock()
+	defer ffl.mu.Unlock()
+
 	if ffl.OAuthToken == nil || ffl.OAuthToken.Expiry.Before(time.Now()) {
 		ffl.RefreshOAuthClient(ctx)
 	}
+	return ffl.GraphQLClient
+}
 
-	// Define the GraphQL query and variables and execute
-	var q CharacterRankingsQuery
-	if err := ffl.GraphQLClient.Query(ctx, &q, map[string]interface{}{
+// CheckCharacterClears - Fetches character rankings for every provided encounterId in a single request
+func (ffl *FFLogs) CheckCharacterClears(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]EncounterClear, error) {
+	encounterIds = slices.Compact(slices.Sorted(slices.Values(encounterIds)))
+	results := make(map[int64]EncounterClear, len(encounterIds))
+	if len(encounterIds) == 0 {
+		return results, nil
+	}
+
+	raw, err := ffl.client(ctx).ExecRaw(ctx, characterClearsQuery(encounterIds), map[string]interface{}{
 		"lodestoneId": lodestoneId,
-		"encounterId": encounterId,
-	}); err != nil {
-		return false, err
+	})
+	if err != nil {
+		return nil, err
 	}
 
-	// Unmarshal the EncounterRankings JSON string into a map to check for totalKills
-	var erData map[string]interface{}
-	if err := json.Unmarshal(q.CharacterData.Character.EncounterRankings, &erData); err != nil {
-		return false, err
+	var resp characterClearsResponse
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return nil, fmt.Errorf("error unmarshaling FFLogs response: %w", err)
 	}
 
-	// Check if totalKills is present and greater than 0
-	totalKills, ok := erData["totalKills"].(float64) // JSON numbers are unmarshaled as float64
-	if !ok || totalKills == 0 {
-		return false, nil
+	character := resp.CharacterData.Character
+	for _, encounterId := range encounterIds {
+		results[encounterId] = parseEncounterClear(character[encounterAlias(encounterId)])
+	}
+	return results, nil
+}
+
+// parseEncounterClear - Determines whether an encounterRankings JSON scalar contains a clear
+func parseEncounterClear(raw json.RawMessage) EncounterClear {
+	// Missing or null rankings mean no data for this encounter
+	if len(raw) == 0 || string(raw) == "null" {
+		return EncounterClear{}
 	}
 
-	return true, nil
+	var rankings encounterRankings
+	if err := json.Unmarshal(raw, &rankings); err != nil {
+		return EncounterClear{Err: fmt.Errorf("error unmarshaling encounter rankings: %w", err)}
+	}
+	if rankings.Error != "" {
+		return EncounterClear{Err: errors.New(rankings.Error)}
+	}
+	return EncounterClear{Cleared: rankings.TotalKills > 0}
 }
