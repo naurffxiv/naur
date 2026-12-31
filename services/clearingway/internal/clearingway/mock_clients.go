@@ -7,14 +7,14 @@ import (
 )
 
 type MockFFLogs struct {
-	CheckCharacterClearsFunc func(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]fflogs.EncounterClear, error)
+	CheckCharacterClearsFunc func(ctx context.Context, lodestoneId int64, encounters []fflogs.Encounter) (map[fflogs.Encounter]fflogs.EncounterClear, error)
 }
 
-func (m *MockFFLogs) CheckCharacterClears(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]fflogs.EncounterClear, error) {
+func (m *MockFFLogs) CheckCharacterClears(ctx context.Context, lodestoneId int64, encounters []fflogs.Encounter) (map[fflogs.Encounter]fflogs.EncounterClear, error) {
 	if m.CheckCharacterClearsFunc != nil {
-		return m.CheckCharacterClearsFunc(ctx, lodestoneId, encounterIds)
+		return m.CheckCharacterClearsFunc(ctx, lodestoneId, encounters)
 	}
-	return map[int64]fflogs.EncounterClear{}, nil
+	return map[fflogs.Encounter]fflogs.EncounterClear{}, nil
 }
 
 type MockLodestone struct {

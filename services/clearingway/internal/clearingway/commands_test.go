@@ -122,11 +122,16 @@ func ownedLodestone() *MockLodestone {
 	}
 }
 
-// fflogsReturning - Returns a MockFFLogs that responds to CheckCharacterClears with the provided results
+// fflogsReturning - Returns a MockFFLogs that responds to CheckCharacterClears with the provided results, keyed by
+// encounter ID regardless of the difficulty queried
 func fflogsReturning(results map[int64]fflogs.EncounterClear) *MockFFLogs {
 	return &MockFFLogs{
-		CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]fflogs.EncounterClear, error) {
-			return results, nil
+		CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounters []fflogs.Encounter) (map[fflogs.Encounter]fflogs.EncounterClear, error) {
+			clears := make(map[fflogs.Encounter]fflogs.EncounterClear, len(encounters))
+			for _, encounter := range encounters {
+				clears[encounter] = results[encounter.ID]
+			}
+			return clears, nil
 		},
 	}
 }
@@ -155,14 +160,14 @@ func TestClearsCommand_CommandMetadata(t *testing.T) {
 func TestClearsCommand_Handler_ListsClearsGroupedByDifficulty(t *testing.T) {
 	var calls int
 	var capturedLodestoneId int64
-	var capturedEncounterIds []int64
+	var capturedEncounters []fflogs.Encounter
 	ffl := clearedFFLogs(1077, 97, 100, 1082)
 	check := ffl.CheckCharacterClearsFunc
-	ffl.CheckCharacterClearsFunc = func(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]fflogs.EncounterClear, error) {
+	ffl.CheckCharacterClearsFunc = func(ctx context.Context, lodestoneId int64, encounters []fflogs.Encounter) (map[fflogs.Encounter]fflogs.EncounterClear, error) {
 		calls++
 		capturedLodestoneId = lodestoneId
-		capturedEncounterIds = encounterIds
-		return check(ctx, lodestoneId, encounterIds)
+		capturedEncounters = encounters
+		return check(ctx, lodestoneId, encounters)
 	}
 
 	cw := &Clearingway{Config: clearsTestConfig(), Lodestone: ownedLodestone(), FFLogs: ffl}
@@ -184,7 +189,16 @@ func TestClearsCommand_Handler_ListsClearsGroupedByDifficulty(t *testing.T) {
 	// All configured encounter IDs are checked in a single request
 	assert.Equal(t, 1, calls)
 	assert.Equal(t, int64(12345), capturedLodestoneId)
-	assert.ElementsMatch(t, []int64{100, 97, 1082, 1068, 1077, 1065, 1076}, capturedEncounterIds)
+	// Savage encounters are queried at the Savage difficulty, as they share IDs with their Normal counterparts
+	assert.ElementsMatch(t, []fflogs.Encounter{
+		{ID: 100, Difficulty: fflogs.DifficultySavage},
+		{ID: 97, Difficulty: fflogs.DifficultySavage},
+		{ID: 1082, Difficulty: fflogs.DifficultyDefault},
+		{ID: 1068, Difficulty: fflogs.DifficultyDefault},
+		{ID: 1077, Difficulty: fflogs.DifficultyDefault},
+		{ID: 1065, Difficulty: fflogs.DifficultyDefault},
+		{ID: 1076, Difficulty: fflogs.DifficultyDefault},
+	}, capturedEncounters)
 }
 
 func TestClearsCommand_Handler_NoClears(t *testing.T) {
@@ -211,6 +225,31 @@ func TestClearsCommand_Handler_AnyClearedIDCounts(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.Contains(t, session.Content, "⮕ UCoB")
+}
+
+func TestClearsCommand_Handler_NormalClearDoesNotCountForSavage(t *testing.T) {
+	cw := &Clearingway{
+		Config: &config.BotConfig{Encounters: map[string]*config.EncounterConfig{
+			"M5S": {IDs: []int{97}, Name: "M5S", Difficulty: config.DifficultySavage},
+		}},
+		Lodestone: ownedLodestone(),
+		FFLogs: &MockFFLogs{
+			CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounters []fflogs.Encounter) (map[fflogs.Encounter]fflogs.EncounterClear, error) {
+				// Only the Normal version of the fight has been cleared
+				return map[fflogs.Encounter]fflogs.EncounterClear{
+					{ID: 97, Difficulty: fflogs.DifficultyNormal}:  {Cleared: true},
+					{ID: 97, Difficulty: fflogs.DifficultySavage}:  {},
+					{ID: 97, Difficulty: fflogs.DifficultyDefault}: {Cleared: true},
+				}, nil
+			},
+		},
+	}
+	session := NewRecordingSession()
+
+	err := cw.ClearsCommand().Handler(session, characterInteraction("clears", "Alicja", "Tester", "Gilgamesh"))
+
+	assert.NoError(t, err)
+	assert.Equal(t, "`Alicja Tester (Gilgamesh)` has not cleared any tracked content.", session.Content)
 }
 
 func TestClearsCommand_Handler_PartialFFLogsErrors(t *testing.T) {
@@ -247,7 +286,7 @@ func TestClearsCommand_Handler_FFLogsRequestError(t *testing.T) {
 		}},
 		Lodestone: ownedLodestone(),
 		FFLogs: &MockFFLogs{
-			CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]fflogs.EncounterClear, error) {
+			CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounters []fflogs.Encounter) (map[fflogs.Encounter]fflogs.EncounterClear, error) {
 				return nil, errors.New("boom")
 			},
 		},
@@ -289,7 +328,7 @@ func TestClearsCommand_Handler_NotOwned(t *testing.T) {
 			},
 		},
 		FFLogs: &MockFFLogs{
-			CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]fflogs.EncounterClear, error) {
+			CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounters []fflogs.Encounter) (map[fflogs.Encounter]fflogs.EncounterClear, error) {
 				fflogsCalled = true
 				return nil, nil
 			},

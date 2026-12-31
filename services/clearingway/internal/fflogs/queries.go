@@ -19,18 +19,25 @@ type encounterRankings struct {
 	Error      string  `json:"error"`
 }
 
-// encounterAlias - Returns the GraphQL alias used for an encounter ID within a characterClearsQuery
-func encounterAlias(encounterId int64) string {
-	return fmt.Sprintf("e%d", encounterId)
+// encounterAlias - Returns the GraphQL alias used for an encounter within a characterClearsQuery
+func encounterAlias(encounter Encounter) string {
+	if encounter.Difficulty == DifficultyDefault {
+		return fmt.Sprintf("e%d", encounter.ID)
+	}
+	return fmt.Sprintf("e%d_d%d", encounter.ID, encounter.Difficulty)
 }
 
-// characterClearsQuery - Builds a query fetching encounterRankings for every encounter ID in a single request, using
-// an alias per encounter. Encounter IDs are integers so are safe to interpolate; the Lodestone ID is passed as a variable.
-func characterClearsQuery(encounterIds []int64) string {
+// characterClearsQuery - Builds a query fetching encounterRankings for every encounter in a single request, using
+// an alias per encounter. IDs and difficulties are integers so are safe to interpolate; the Lodestone ID is passed as a variable.
+func characterClearsQuery(encounters []Encounter) string {
 	var sb strings.Builder
 	sb.WriteString("query CharacterClears($lodestoneId: Int!) { characterData { character(lodestoneID: $lodestoneId) {")
-	for _, encounterId := range encounterIds {
-		fmt.Fprintf(&sb, " %s: encounterRankings(encounterID: %d)", encounterAlias(encounterId), encounterId)
+	for _, encounter := range encounters {
+		if encounter.Difficulty == DifficultyDefault {
+			fmt.Fprintf(&sb, " %s: encounterRankings(encounterID: %d)", encounterAlias(encounter), encounter.ID)
+		} else {
+			fmt.Fprintf(&sb, " %s: encounterRankings(encounterID: %d, difficulty: %d)", encounterAlias(encounter), encounter.ID, encounter.Difficulty)
+		}
 	}
 	sb.WriteString(" } } }")
 	return sb.String()

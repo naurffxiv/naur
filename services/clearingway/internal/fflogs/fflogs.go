@@ -2,6 +2,7 @@ package fflogs
 
 import (
 	"clearingway/internal/env"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -18,6 +19,23 @@ import (
 
 type GraphQLClientInterface interface {
 	ExecRaw(ctx context.Context, query string, variables map[string]interface{}, opts ...graphql.Option) ([]byte, error)
+}
+
+// Difficulty - An FFLogs difficulty ID. Normal and Savage versions of a fight share an encounter ID, so the difficulty
+// must be specified to distinguish them.
+type Difficulty int
+
+const (
+	// DifficultyDefault - Omits the difficulty argument, letting FFLogs pick (used for content with a single difficulty)
+	DifficultyDefault Difficulty = 0
+	DifficultyNormal  Difficulty = 100
+	DifficultySavage  Difficulty = 101
+)
+
+// Encounter - An FFLogs encounter ID together with the difficulty to check it at
+type Encounter struct {
+	ID         int64
+	Difficulty Difficulty
 }
 
 // EncounterClear - Whether a character has cleared an encounter, or the error FFLogs returned for it
@@ -88,15 +106,17 @@ func (ffl *FFLogs) client(ctx context.Context) GraphQLClientInterface {
 	return ffl.GraphQLClient
 }
 
-// CheckCharacterClears - Fetches character rankings for every provided encounterId in a single request
-func (ffl *FFLogs) CheckCharacterClears(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]EncounterClear, error) {
-	encounterIds = slices.Compact(slices.Sorted(slices.Values(encounterIds)))
-	results := make(map[int64]EncounterClear, len(encounterIds))
-	if len(encounterIds) == 0 {
+// CheckCharacterClears - Fetches character rankings for every provided encounter in a single request
+func (ffl *FFLogs) CheckCharacterClears(ctx context.Context, lodestoneId int64, encounters []Encounter) (map[Encounter]EncounterClear, error) {
+	encounters = slices.Compact(slices.SortedFunc(slices.Values(encounters), func(a, b Encounter) int {
+		return cmp.Or(cmp.Compare(a.ID, b.ID), cmp.Compare(a.Difficulty, b.Difficulty))
+	}))
+	results := make(map[Encounter]EncounterClear, len(encounters))
+	if len(encounters) == 0 {
 		return results, nil
 	}
 
-	raw, err := ffl.client(ctx).ExecRaw(ctx, characterClearsQuery(encounterIds), map[string]interface{}{
+	raw, err := ffl.client(ctx).ExecRaw(ctx, characterClearsQuery(encounters), map[string]interface{}{
 		"lodestoneId": lodestoneId,
 	})
 	if err != nil {
@@ -109,8 +129,8 @@ func (ffl *FFLogs) CheckCharacterClears(ctx context.Context, lodestoneId int64, 
 	}
 
 	character := resp.CharacterData.Character
-	for _, encounterId := range encounterIds {
-		results[encounterId] = parseEncounterClear(character[encounterAlias(encounterId)])
+	for _, encounter := range encounters {
+		results[encounter] = parseEncounterClear(character[encounterAlias(encounter)])
 	}
 	return results, nil
 }

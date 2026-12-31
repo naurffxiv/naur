@@ -111,16 +111,14 @@ func (cw *Clearingway) checkEncounterClears(ctx context.Context, lodestoneId int
 	}
 
 	encounters := make([]*config.EncounterConfig, 0, len(cw.Config.GetEncounters()))
-	var encounterIds []int64
+	var queries []fflogs.Encounter
 	for _, encounter := range cw.Config.GetEncounters() {
 		encounters = append(encounters, encounter)
-		for _, encounterId := range encounter.IDs {
-			encounterIds = append(encounterIds, int64(encounterId))
-		}
+		queries = append(queries, fflogsEncounters(encounter)...)
 	}
 	sortEncounters(encounters)
 
-	clears, err := cw.FFLogs.CheckCharacterClears(ctx, lodestoneId, encounterIds)
+	clears, err := cw.FFLogs.CheckCharacterClears(ctx, lodestoneId, queries)
 	if err != nil {
 		log.Printf("Error checking FFLogs clears for %d: %v", lodestoneId, err)
 	}
@@ -137,19 +135,40 @@ func (cw *Clearingway) checkEncounterClears(ctx context.Context, lodestoneId int
 	return results
 }
 
+// fflogsDifficulty - Maps a configured difficulty to the FFLogs difficulty to query. Savage fights share encounter IDs
+// with their Normal counterparts, so they must be queried at the Savage difficulty explicitly.
+func fflogsDifficulty(difficulty config.Difficulty) fflogs.Difficulty {
+	switch difficulty {
+	case config.DifficultySavage:
+		return fflogs.DifficultySavage
+	default:
+		return fflogs.DifficultyDefault
+	}
+}
+
+// fflogsEncounters - Returns the FFLogs encounters to query for each of a configured encounter's IDs
+func fflogsEncounters(encounter *config.EncounterConfig) []fflogs.Encounter {
+	difficulty := fflogsDifficulty(encounter.Difficulty)
+	queries := make([]fflogs.Encounter, 0, len(encounter.IDs))
+	for _, encounterId := range encounter.IDs {
+		queries = append(queries, fflogs.Encounter{ID: int64(encounterId), Difficulty: difficulty})
+	}
+	return queries
+}
+
 // encounterClearFromIDs - An encounter is cleared if any of its IDs is cleared. An error is only reported if no ID was cleared.
-func encounterClearFromIDs(encounter *config.EncounterConfig, clears map[int64]fflogs.EncounterClear) encounterClearResult {
+func encounterClearFromIDs(encounter *config.EncounterConfig, clears map[fflogs.Encounter]fflogs.EncounterClear) encounterClearResult {
 	result := encounterClearResult{Encounter: encounter}
 	var errs []error
 
-	for _, encounterId := range encounter.IDs {
-		encounterClear := clears[int64(encounterId)]
+	for _, query := range fflogsEncounters(encounter) {
+		encounterClear := clears[query]
 		if encounterClear.Cleared {
 			result.Cleared = true
 			return result
 		}
 		if encounterClear.Err != nil {
-			log.Printf("FFLogs error for encounter %d: %v", encounterId, encounterClear.Err)
+			log.Printf("FFLogs error for encounter %d (difficulty %d): %v", query.ID, query.Difficulty, encounterClear.Err)
 			errs = append(errs, encounterClear.Err)
 		}
 	}

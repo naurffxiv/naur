@@ -1,6 +1,7 @@
 package clearingway
 
 import (
+	"clearingway/internal/fflogs"
 	"clearingway/internal/ffxiv"
 	"context"
 	"fmt"
@@ -60,9 +61,10 @@ func (cw *Clearingway) GetClearsCommand() Command {
 
 			// Retrieve clears from FFLogs
 			ctx := context.TODO()
-			clears, err := cw.FFLogs.CheckCharacterClears(ctx, lodestoneId, []int64{encounterId})
+			query := fflogs.Encounter{ID: encounterId}
+			clears, err := cw.FFLogs.CheckCharacterClears(ctx, lodestoneId, []fflogs.Encounter{query})
 			if err == nil {
-				err = clears[encounterId].Err
+				err = clears[query].Err
 			}
 			if err != nil {
 				log.Printf("Error checking character clears: %v", err)
@@ -76,7 +78,7 @@ func (cw *Clearingway) GetClearsCommand() Command {
 
 			// Respond with the number of clears
 			responseContent := "Player has no clears for the specified encounter."
-			if clears[encounterId].Cleared {
+			if clears[query].Cleared {
 				responseContent = "Player has at least 1 clear for the specified encounter!"
 			}
 

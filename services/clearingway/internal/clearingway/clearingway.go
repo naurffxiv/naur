@@ -13,7 +13,7 @@ import (
 )
 
 type FFLogsInterface interface {
-	CheckCharacterClears(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]fflogs.EncounterClear, error)
+	CheckCharacterClears(ctx context.Context, lodestoneId int64, encounters []fflogs.Encounter) (map[fflogs.Encounter]fflogs.EncounterClear, error)
 }
 
 type LodestoneInterface interface {

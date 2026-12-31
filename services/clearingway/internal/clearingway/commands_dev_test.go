@@ -35,10 +35,10 @@ func TestGetClearsCommand_CommandMetadata(t *testing.T) {
 func TestGetClearsCommand_Handler_HasClears(t *testing.T) {
 	cw := &Clearingway{
 		FFLogs: &MockFFLogs{
-			CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]fflogs.EncounterClear, error) {
+			CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounters []fflogs.Encounter) (map[fflogs.Encounter]fflogs.EncounterClear, error) {
 				assert.Equal(t, int64(12345), lodestoneId)
-				assert.Equal(t, []int64{1000}, encounterIds)
-				return map[int64]fflogs.EncounterClear{1000: {Cleared: true}}, nil
+				assert.Equal(t, []fflogs.Encounter{{ID: 1000}}, encounters)
+				return map[fflogs.Encounter]fflogs.EncounterClear{{ID: 1000}: {Cleared: true}}, nil
 			},
 		},
 	}
@@ -85,8 +85,8 @@ func TestGetClearsCommand_Handler_HasClears(t *testing.T) {
 func TestGetClearsCommand_Handler_NoClears(t *testing.T) {
 	cw := &Clearingway{
 		FFLogs: &MockFFLogs{
-			CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]fflogs.EncounterClear, error) {
-				return map[int64]fflogs.EncounterClear{1000: {}}, nil
+			CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounters []fflogs.Encounter) (map[fflogs.Encounter]fflogs.EncounterClear, error) {
+				return map[fflogs.Encounter]fflogs.EncounterClear{{ID: 1000}: {}}, nil
 			},
 		},
 	}
@@ -223,7 +223,7 @@ func TestGetClearsCommand_Handler_FFLogsError(t *testing.T) {
 
 	cw := &Clearingway{
 		FFLogs: &MockFFLogs{
-			CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounterIds []int64) (map[int64]fflogs.EncounterClear, error) {
+			CheckCharacterClearsFunc: func(ctx context.Context, lodestoneId int64, encounters []fflogs.Encounter) (map[fflogs.Encounter]fflogs.EncounterClear, error) {
 				return nil, fflogsError
 			},
 		},
