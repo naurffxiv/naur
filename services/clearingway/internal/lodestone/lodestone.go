@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
+	mapset "github.com/deckarep/golang-set/v2"
 )
 
 const (
@@ -131,15 +132,13 @@ func (ls *Lodestone) fetchSearchPages(ctx context.Context, name, world string, s
 	}
 
 	var ids []int64
-	seen := make(map[int64]struct{})
+	seen := mapset.NewThreadUnsafeSet[int64]()
 	for _, page := range pages {
 		for _, id := range page.MatchingIDs {
 			// Results can shift between pages while paginating, so de-duplicate
-			if _, ok := seen[id]; ok {
-				continue
+			if seen.Add(id) {
+				ids = append(ids, id)
 			}
-			seen[id] = struct{}{}
-			ids = append(ids, id)
 		}
 	}
 	return ids, nil
