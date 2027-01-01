@@ -71,6 +71,14 @@ class RouletteDeleteView(discord.ui.View):
             )
             return
 
+        cooldown_end = _roulette_cooldowns.get(self.cooldown_key, 0)
+        if cooldown_end > time.time():
+            await interaction.response.send_message(
+                f"This command is on cooldown. Try again <t:{int(cooldown_end)}:R>.",
+                ephemeral=True,
+            )
+            return
+
         self._apply_confirm_cooldown()
 
         safety_options = [True, True, True, True, True, False]
