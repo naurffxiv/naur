@@ -24,7 +24,7 @@ Example: `public/images/savage/dawntrail/m1s/banner.avif`
 ## Rules
 
 - **Kebab-case filenames.** `pantokrator-diagram.png`, not `Pantokrator_Diagram.png`.
-- **PNG, JPEG, WebP or AVIF.** No need to convert by hand: the build makes resized WebP copies of every image in `public/`, and that's what visitors download.
+- **PNG, JPEG or WebP.** No need to convert by hand: the build makes resized WebP copies of every image in `public/`, and that's what visitors download.
 - **Host images locally.** Don't link to images in the separate `naurffxiv/assets` repo, download them in.
 - **Site-wide UI assets:** a few live loose at the top of `public/images/` (not inside a tier folder), things like the site header background or a placeholder graphic. Everything only ever used from a `.tsx` component (icons, etc.) belongs in `src/assets/` instead, imported as a module, not `public/`.
 
