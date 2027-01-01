@@ -1,0 +1,99 @@
+name: Resource Request
+description: Add, update, or fix guide and resource pages across the site
+title: "[Resource] "
+type: Task
+labels: ["Resource Updates"]
+projects: ["naurffxiv/13"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to add, update, or fix guide and resource pages across the site.
+        The fight you pick below is added to the title automatically, e.g. `[Resource] M4S Update tower strat`.
+
+  - type: dropdown
+    id: request-type
+    attributes:
+      label: Request Type
+      description: |
+        What kind of change is this?
+        - **New**: a page or guide that doesn't exist yet
+        - **Update**: refresh existing content, new strats, or updated images
+        - **Fix**: typo, broken link, or incorrect information
+        - **Other**: anything that doesn't fall under the above
+      options:
+        - New
+        - Update
+        - Fix
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: format
+    attributes:
+      label: Format
+      description: |
+        Select the layout style for this content.
+        - **Website Quick Guide**: the fight's main resource page
+        - **Website Written Guide**: detailed, long step-by-step guide
+        - **Discord Quick Guide**: the fight's main guide on Discord
+        - **Visual Guide**: videos, raidplans, slides, cheatsheets, or strategy boards that supplement other guides
+      options:
+        - Website Quick Guide
+        - Website Written Guide
+        - Discord Quick Guide
+        - Visual Guide
+    validations:
+      required: true
+
+  - type: dropdown
+    id: content-category
+    attributes:
+      label: Content Category
+      description: Select the difficulty or content category.
+      options:
+        - Ultimate
+        - Savage
+        - Savage Alliance
+        - Extreme
+        - Criterion
+        - Chaotic
+        - Quantum
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: fight
+    attributes:
+      label: Target Fight / Page
+      description: Which fight is this for? This is added to the issue title.
+      placeholder: e.g. M4S
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Task Description
+      description: Provide a detailed explanation of what needs to be done. Include relevant links, reference materials, or screenshots where applicable.
+      placeholder: Details & links...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Task Difficulty
+      description: |
+        Estimate the complexity and time required for this task. Leave blank if unsure.
+        - **Easy**: under an hour (text or link changes)
+        - **Medium**: rework a section or add images
+        - **Hard**: complete new page or written guide
+      options:
+        - Easy
+        - Medium
+        - Hard
+    validations:
+      required: false

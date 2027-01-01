@@ -1,0 +1,26 @@
+name: Resource Title Sync
+
+on:
+  issues:
+    types: [opened, edited]
+
+# A body edit followed quickly by a rename must not let the older run restore
+# the old title, so only the newest run per issue is kept.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  sync-title:
+    # The Resource Request form applies this label on creation
+    if: contains(github.event.issue.labels.*.name, 'Resource Updates')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Sync title
+        uses: ./.github/actions/resource-title-sync

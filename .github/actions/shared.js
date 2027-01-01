@@ -1,5 +1,5 @@
 /**
- * Shared constants and utility functions for QA Actions
+ * Shared constants and utility functions for the repo's GitHub Actions
  */
 
 const ARCHIVE_PREFIX = '> ⚠️ **"Needs QA" was unchecked**';
@@ -35,6 +35,29 @@ module.exports = {
    * (Shell steps cannot import JS modules, so the regex must be inlined there.)
    */
   needsQA: (body) => /(?:[-*+]\s*)?\[x\]\s*Needs QA/i.test(body || ""),
+
+  /**
+   * Read one answer from a GitHub Issue Form body, which renders each answer
+   * as "### <Label>\n\n<Value>". Returns null when the field is missing, left
+   * blank ("_No response_"), or cleared during an edit (the match then runs
+   * into the next "###" heading). Bodies edited in the web UI use CRLF line
+   * endings, so those are normalized first.
+   */
+  getFormValue: (body, label) => {
+    const safeLabel = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const match = (body || "")
+      .replace(/\r\n/g, "\n")
+      .match(
+        new RegExp(
+          `### ${safeLabel}\\s*\\n\\n([\\s\\S]*?)(?:\\n{2,}|\\n###|$)`,
+          "i",
+        ),
+      );
+    const value = match ? match[1].trim() : null;
+    return value && value !== "_No response_" && !value.startsWith("###")
+      ? value
+      : null;
+  },
 
   /**
    * Find a comment by its marker
@@ -86,16 +109,23 @@ module.exports = {
    */
   getTeamMemberLogins: async (github, context, teamSlug, required = false) => {
     try {
-      const members = await github.paginate(github.rest.teams.listMembersInOrg, {
-        org: context.repo.owner,
-        team_slug: teamSlug,
-      });
+      const members = await github.paginate(
+        github.rest.teams.listMembersInOrg,
+        {
+          org: context.repo.owner,
+          team_slug: teamSlug,
+        },
+      );
       return new Set(members.map((m) => m.login));
     } catch (error) {
       if (required) {
-        throw new Error(`Failed to fetch team members for '${teamSlug}'. ${error.message}`);
+        throw new Error(
+          `Failed to fetch team members for '${teamSlug}'. ${error.message}`,
+        );
       }
-      console.warn(`Failed to fetch team members for '${teamSlug}'. ${error.message}`);
+      console.warn(
+        `Failed to fetch team members for '${teamSlug}'. ${error.message}`,
+      );
       return new Set();
     }
   },
