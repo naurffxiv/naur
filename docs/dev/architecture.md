@@ -43,7 +43,7 @@ flowchart LR
 | [clearingway](../../services/clearingway/README.md) | Go | A bot that looks up clears on FFLogs. It's the rewrite that will replace clearingway_legacy ([#873](https://github.com/naurffxiv/naur/issues/873)), and it doesn't assign roles yet. | In the service |
 | [clearingway_legacy](../../services/clearingway_legacy/README.md) | Go | The older version, and the one running in Discord until the rewrite is ready. It gives roles based on FFLogs clears, and looks up characters on the Lodestone. | In the service |
 
-[`packages/shared`](../../packages/shared) holds TypeScript types. Only the website uses it for now.
+[`packages/shared`](../../packages/shared) is for types that more than one TypeScript project needs, so each one is defined once and copies can't drift apart. Only the website uses it today, for Discord, login and React types. The planned [guide editor](#planned-changes) backend could share the login and role types. The other services aren't written in TypeScript, so they can't use it.
 
 ## Running services together
 
@@ -53,7 +53,7 @@ flowchart LR
 
 - **Website:** hosted on Netlify, deployed by [`deploy-netlify.yml`](../../.github/workflows/deploy-netlify.yml).
 - **authingway:** deployed with Aspire by [`deploy-aspire.yml`](../../.github/workflows/deploy-aspire.yml).
-- **The bots:** deployed by hand for now. This repo has no deploy workflow for them or the moddingway API yet.
+- **The bots:** deployed by hand for now. This repo has no deploy workflow for them or the moddingway API yet. Automatic deployment is planned as part of the move to Aspire, for moddingway ([#803](https://github.com/naurffxiv/naur/issues/803)), findingway ([#804](https://github.com/naurffxiv/naur/issues/804)) and clearingway ([#805](https://github.com/naurffxiv/naur/issues/805)).
 
 ## Planned changes
 

@@ -35,7 +35,7 @@ Each service README leads with its main way to run it, usually Docker:
 | `authingway`                                  | .NET SDK                  |
 | `findingway`, `clearingway`, `clearingway_legacy` | Go and golangci-lint  |
 
-To run the hooks on your staged files without committing, use `pnpm prek run`.
+The hooks run on every commit and cover every service: linting for TypeScript, Python and Go, and a format check for C#. To run them on your staged files without committing, use `pnpm prek run`.
 
 Versions are pinned in the repo, not here: `package.json` (`engines`) for Node and pnpm, `global.json` for the .NET SDK, each service's `go.mod` for Go, and `services/moddingway/pyproject.toml` for Python.
 
