@@ -16,6 +16,7 @@
     "prettier:check": "prettier --ignore-path ../../.prettierignore --check .",
     "prettier:write": "prettier --ignore-path ../../.prettierignore --write .",
     "check:routes": "tsx scripts/proxy/validateRoutes.ts",
+    "compare:html": "tsx scripts/compare-html.ts",
     "compress": "tsx scripts/compress-images.ts",
     "images:variants": "tsx scripts/image-variants.ts"
   },
