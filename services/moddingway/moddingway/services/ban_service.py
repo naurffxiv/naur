@@ -10,6 +10,8 @@ from moddingway.util import send_dm
 settings = get_settings()
 logger = logging.getLogger(__name__)
 
+bot_initiated_bans: set[int] = set()
+
 
 async def ban_member(
     logging_embed: discord.Embed,
@@ -36,7 +38,7 @@ async def ban_member(
         )
 
     dm_failed_message = await ban_dm(logging_embed, user, reason)
-
+    bot_initiated_bans.add(user.id)
     try:
         # 604800 seconds is the maximum value for delete_message_seconds, and is equivalent to 7 days.
         delete_seconds = 604800 if delete_messages else 0
@@ -45,6 +47,7 @@ async def ban_member(
 
         return True, dm_failed_message
     except Exception as e:
+        bot_initiated_bans.discard(user.id)
         logger.error(f"Failed to ban {user.mention}: {e}")
         return (
             False,
@@ -89,12 +92,13 @@ async def ban_user(
                 False,
                 "Unable to perform this action because the guild information is missing.",
             )
-
+        bot_initiated_bans.add(user.id)
         await guild.ban(user, reason=reason, delete_message_seconds=delete_seconds)
         logger.info(f"Successfully banned {user.mention}")
 
         return True, dm_failed_message
     except Exception as e:
+        bot_initiated_bans.discard(user.id)
         logger.error(f"Failed to ban {user.mention}: {e}")
         return (
             False,

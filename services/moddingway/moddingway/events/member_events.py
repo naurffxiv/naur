@@ -6,6 +6,7 @@ from discord.ext.commands import Bot
 
 from moddingway.constants import Role
 from moddingway.database import users_database
+from moddingway.services.ban_service import bot_initiated_bans
 from moddingway.settings import get_settings
 from moddingway.util import (
     create_interaction_embed_context,
@@ -73,8 +74,11 @@ def register_events(bot: Bot):
         db_user.is_banned = True
 
         users_database.update_user(db_user)
-
         # Addition of logging embed
+
+        if user.id in bot_initiated_bans:
+            bot_initiated_bans.discard(user.id)
+            return
         log_channel = get_log_channel(guild)
 
         if log_channel is None:
