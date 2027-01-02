@@ -8,25 +8,22 @@ import { ReactElement } from "react";
 
 interface ImageModalProps extends Omit<ImageProps, "src"> {
   src: string;
-  compressedExt?: string;
 }
 
 // we can disable warnings for no alt-text as it will be provided by props
 export default function ImageModal({
   src,
-  compressedExt = "avif",
   ...props
 }: ImageModalProps): ReactElement {
   const [open, setOpen] = useState(false);
   const handleOpen = (): void => setOpen(true);
   const handleClose = (): void => setOpen(false);
 
-  const compressed = src.substr(0, src.lastIndexOf(".")) + `.${compressedExt}`;
   return (
     <>
       <button onClick={handleOpen} className="not-prose">
         {/* eslint-disable-next-line jsx-a11y/alt-text */}
-        <Image src={compressed} {...props} />
+        <Image src={src} {...props} />
       </button>
       <Modal
         open={open}
