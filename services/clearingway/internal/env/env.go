@@ -8,12 +8,12 @@ import (
 )
 
 type Env struct {
-	CONFIG_PATH           string
-	FFLOGS_CLIENT_ID      string
-	FFLOGS_CLIENT_SECRET  string
-	DISCORD_TOKEN         string
-	DISCORD_TEST_GUILD_ID string
-	ENV                   EnvType
+	CONFIG_PATH              string
+	FFLOGS_CLIENT_ID         string
+	FFLOGS_CLIENT_SECRET     string
+	DISCORD_TOKEN            string
+	DISCORD_TESTING_GUILD_ID string
+	ENV                      EnvType
 }
 
 type EnvType string
@@ -65,15 +65,15 @@ func LoadEnv() (*Env, error) {
 
 	// Load optional env variables - typically for development/testing
 	// These should be checked if they're nil before use
-	discordTestGuildId, _ := os.LookupEnv("DISCORD_TEST_GUILD_ID")
+	discordTestingGuildId, _ := os.LookupEnv("DISCORD_TESTING_GUILD_ID")
 
 	// -------------- RETURN ENV --------------
 	return &Env{
-		CONFIG_PATH:           configPath,
-		FFLOGS_CLIENT_ID:      fflogsClientId,
-		FFLOGS_CLIENT_SECRET:  fflogsClientSecret,
-		DISCORD_TOKEN:         discordToken,
-		DISCORD_TEST_GUILD_ID: discordTestGuildId,
-		ENV:                   envType,
+		CONFIG_PATH:              configPath,
+		FFLOGS_CLIENT_ID:         fflogsClientId,
+		FFLOGS_CLIENT_SECRET:     fflogsClientSecret,
+		DISCORD_TOKEN:            discordToken,
+		DISCORD_TESTING_GUILD_ID: discordTestingGuildId,
+		ENV:                      envType,
 	}, nil
 }

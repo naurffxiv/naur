@@ -47,3 +47,28 @@ type SessionInterface interface {
 }
 
 var _ SessionInterface = (*MockSession)(nil)
+
+// RecordingSession - A MockSession that records response types and the latest content, including edits to deferred responses
+type RecordingSession struct {
+	MockSession
+	ResponseTypes []discordgo.InteractionResponseType
+	Content       string
+	Edited        bool
+}
+
+func NewRecordingSession() *RecordingSession {
+	s := &RecordingSession{}
+	s.InteractionRespondFunc = func(interaction *discordgo.Interaction, response *discordgo.InteractionResponse, options ...discordgo.RequestOption) error {
+		s.ResponseTypes = append(s.ResponseTypes, response.Type)
+		if response.Data != nil {
+			s.Content = response.Data.Content
+		}
+		return nil
+	}
+	s.InteractionResponseEditFunc = func(interaction *discordgo.Interaction, edit *discordgo.WebhookEdit, options ...discordgo.RequestOption) (*discordgo.Message, error) {
+		s.Edited = true
+		s.Content = *edit.Content
+		return nil, nil
+	}
+	return s
+}

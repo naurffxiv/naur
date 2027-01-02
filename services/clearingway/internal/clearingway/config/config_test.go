@@ -3,6 +3,7 @@ package config
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -210,6 +211,47 @@ func TestParseConfigFile_ReadError(t *testing.T) {
 
 	assert.Error(t, err)
 	assert.Equal(t, os.ErrPermission, err)
+}
+
+func TestInitBotConfig_LoadsAllEncounterDirectories(t *testing.T) {
+	dir := t.TempDir()
+	for subdir, name := range map[string]string{
+		"ultimates": "Test Ultimate",
+		"savages":   "Test Savage",
+		"extremes":  "Test Extreme",
+	} {
+		assert.NoError(t, os.MkdirAll(filepath.Join(dir, subdir), 0o750))
+		data := []byte(`{"ids": [1], "name": "` + name + `"}`)
+		assert.NoError(t, os.WriteFile(filepath.Join(dir, subdir, "encounter.json"), data, 0o600))
+	}
+
+	cfg, err := InitBotConfig(dir)
+
+	assert.NoError(t, err)
+	assert.Len(t, cfg.Encounters, 3)
+	assert.NotNil(t, cfg.GetEncounterByName("Test Ultimate"))
+	assert.NotNil(t, cfg.GetEncounterByName("Test Savage"))
+	assert.NotNil(t, cfg.GetEncounterByName("Test Extreme"))
+}
+
+func TestInitBotConfig_UnknownDirectory(t *testing.T) {
+	dir := t.TempDir()
+	assert.NoError(t, os.MkdirAll(filepath.Join(dir, "unknown"), 0o750))
+	assert.NoError(t, os.WriteFile(filepath.Join(dir, "unknown", "encounter.json"), []byte(`{}`), 0o600))
+
+	cfg, err := InitBotConfig(dir)
+
+	assert.Error(t, err)
+	assert.Nil(t, cfg)
+}
+
+func TestInitBotConfig_ProjectConfigs(t *testing.T) {
+	cfg, err := InitBotConfig("../../../configs")
+
+	assert.NoError(t, err)
+	assert.NotNil(t, cfg.GetEncounterByName("The Omega Protocol (Ultimate)"))
+	assert.NotNil(t, cfg.GetEncounterByName("M8S"))
+	assert.NotNil(t, cfg.GetEncounterByName("The Windward Wilds (Extreme)"))
 }
 
 func TestDifficulty_Values(t *testing.T) {

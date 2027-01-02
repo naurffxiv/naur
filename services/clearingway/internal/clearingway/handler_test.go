@@ -389,6 +389,56 @@ func TestCommandHandler_HandleInteraction_InvalidInteractionType_RespondError(t 
 	assert.Contains(t, err.Error(), "respond failed")
 }
 
+func TestCommandHandler_HandleInteraction_Autocomplete(t *testing.T) {
+	handler := NewCommandHandler()
+
+	var capturedResponse *discordgo.InteractionResponse
+	mockSession := &MockSession{
+		InteractionRespondFunc: func(interaction *discordgo.Interaction, response *discordgo.InteractionResponse, options ...discordgo.RequestOption) error {
+			capturedResponse = response
+			return nil
+		},
+	}
+
+	interaction := &discordgo.InteractionCreate{
+		Interaction: &discordgo.Interaction{
+			ID:   "test-interaction-id",
+			Type: discordgo.InteractionApplicationCommandAutocomplete,
+			Data: discordgo.ApplicationCommandInteractionData{Name: "clears"},
+		},
+	}
+
+	err := handler.HandleInteraction(mockSession, interaction)
+
+	assert.NoError(t, err)
+	require.NotNil(t, capturedResponse)
+	// Discord only accepts autocomplete results in response to autocomplete interactions
+	assert.Equal(t, discordgo.InteractionApplicationCommandAutocompleteResult, capturedResponse.Type)
+	assert.NotNil(t, capturedResponse.Data.Choices)
+	assert.Empty(t, capturedResponse.Data.Choices)
+}
+
+func TestCommandHandler_HandleInteraction_Autocomplete_RespondError(t *testing.T) {
+	handler := NewCommandHandler()
+
+	mockSession := &MockSession{
+		InteractionRespondFunc: func(interaction *discordgo.Interaction, response *discordgo.InteractionResponse, options ...discordgo.RequestOption) error {
+			return errors.New("respond failed")
+		},
+	}
+
+	interaction := &discordgo.InteractionCreate{
+		Interaction: &discordgo.Interaction{
+			ID:   "test-interaction-id",
+			Type: discordgo.InteractionApplicationCommandAutocomplete,
+		},
+	}
+
+	err := handler.HandleInteraction(mockSession, interaction)
+
+	assert.ErrorContains(t, err, "failed to respond to autocomplete interaction")
+}
+
 func TestCommandHandler_RegisterAll_Success(t *testing.T) {
 	handler := NewCommandHandler()
 
