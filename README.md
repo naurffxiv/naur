@@ -31,6 +31,7 @@ Docs live in `docs/dev/` for developers, `docs/content/` for the content team, a
 - [PR process](docs/dev/workflow.md)
 - [QA process](docs/dev/qa.md)
 - [CI](docs/dev/ci.md)
+- [Architecture](docs/dev/architecture.md)
 - [Resource requests](docs/content/resource-requests.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
