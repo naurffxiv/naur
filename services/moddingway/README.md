@@ -1,224 +1,132 @@
 # Moddingway
 
-Discord moderation bot for NAUR.
+Discord moderation bot for NAUR, plus a REST API for its moderation data. This page covers running, configuring and testing both locally.
 
-## Development Setup
+The bot (`moddingway/`) and the API (`moddingway_api/`) are separate processes that share one PostgreSQL database.
 
-### First Time Setup
+Run every command below from `services/moddingway`.
 
-1. **Create a Bot**: Create a personal version of the moddingway bot via Discord's developer portal. Follow [Discord's Getting Started](https://discord.com/developers/docs/quick-start/getting-started#step-1-creating-an-app).
-2. **Environment**: Copy `.env_example` to `.env` and configure the required environment variables (see [Environment Variables](#environment-variables) below).
-3. **Docker Desktop**: Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) to run the containerized database and test suite.
-4. **Install uv**: Follow the [official uv installation guide](https://docs.astral.sh/uv/getting-started/installation/).
-5. **Install Dependencies**: Run `make sync`. This will:
-   - Automatically ensure the correct Python version (3.14) is available.
-   - Create a local `.venv` if it doesn't exist.
-   - Synchronize all dependencies from `uv.lock`.
+## Run with Docker
 
-### Server Setup
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and your own [Discord bot](#create-your-discord-bot).
 
-The server used for development needs the following roles (in priority order):
+1. Copy the environment template and fill it in. [`.env_example`](.env_example) describes every variable.
 
-- Mod
-- Verified
-- Exiled
+   ```bash
+   cp .env_example .env
+   ```
 
-Give yourself the `Mod` role to run moderation commands.
+2. Start the bot and its database:
 
-## Make Commands
+   ```bash
+   docker compose up python-app-local --build
+   ```
 
-We use a Makefile to simplify common development tasks.
+The bot is running when the log says `Logged in as` and the bot shows as online in your server. It creates the database tables itself.
 
-### Setup & Installation
-
-- `make lock` - Regenerates `uv.lock` from `pyproject.toml`. Run after editing dependencies.
-- `make sync` - Runs `make lock` then `uv sync` to install/update all Python dependencies.
-- `make clean-venv` - Clears and recreates the local `.venv` directory.
-- `make clean-docker` - Removes unused Docker images to reclaim disk space.
-- `make clean` - Runs both `clean-venv` and `clean-docker`.
-
-### Running the Application
-
-**Docker (Recommended):**
-
-- `make run` - Stops existing containers (if running), rebuilds, and launches the bot with Docker. This is the most common command for development.
-- `make build` - Builds the bot Docker image without running it.
-- `make stop` - Stops all running Docker containers for this project.
-
-**API Docker:**
-
-- `make api-run` - Launches the containerized API with Docker. Recommended for production-like testing.
-- `make api-build` - Builds the API Docker image without running it.
-
-**Local Python:**
-
-- `make python-run` - Runs the bot locally using your virtual environment. Requires the database to be running first (`make database-run`).
-
-### Database Management
-
-- `make database-run` - Launches the containerized Postgres persistent database. The container uses values from your `.env` file for database configuration. Tables are automatically created when you first run the bot. Data persists between container restarts.
-- `make database-clean` - Deletes all data in the persistent database, recreates tables, and loads seed data. Requires the database container to be running.
-- `make database-run-ephemeral` - Launches a temporary Postgres database for testing. Uses `.env` for configuration. Tables are automatically created. Data does NOT persist between restarts.
-- `make database-clean-ephemeral` - Deletes all data in the temporary database, recreates tables, and loads seed data. Requires the ephemeral database container to be running.
-
-### API Development
-
-- `make api` - Starts the moddingway API server at `localhost:8000`.
-- `make api-reload` - Starts the API with hot-reload enabled, so you don't need to restart after code changes. **Recommended for API development.**
-
-### Code Quality & Testing
-
-- `make format` - Runs `ruff format` and `ruff check --fix`. **Required before merging.**
-- `make lint` - Runs `format` then `ty check`. Full code quality pass.
-- `make ty` - Runs `ty check` for type safety.
-- `make test` - Runs automated unit tests inside the `python-test` Docker container.
-
-## Dependency Management
-
-We use only `pyproject.toml` and `uv.lock` for dependencies. `requirements.txt` files do not exist. All dependency management is handled exclusively through `uv`.
-
-### Adding/Removing Dependencies
-
-Use `uv` directly to manage packages:
+To run the API instead:
 
 ```bash
-# Add a production dependency
-uv add package-name
-
-# Add a development dependency
-uv add --dev package-name
-
-# Remove a dependency
-uv remove package-name
+docker compose up python-api-local --build
 ```
 
-Always commit both `pyproject.toml` and `uv.lock` together. After editing `pyproject.toml`, run `make lock` to regenerate the lockfile before committing.
+Its documentation is at `http://localhost:8000/docs`, and `http://localhost:8000/health` returns its status.
 
-## Typical Development Workflow
+The API starts with only the database variables. Banning, unbanning and approving a ban form also need `DISCORD_TOKEN` and `GUILD_ID`. `docker-compose.yml` doesn't pass those to the API, so run it [without Docker](#without-docker) to work on them.
 
-### Docker-based development (Recommended)
+Stop everything:
 
 ```bash
-make sync            # Install dev tools (optional if only running)
-make run             # Start the bot (includes database)
-make format          # Before committing
+docker compose down
 ```
 
-### Local Python development
+Add `-v` to also delete the local database.
+
+## Create your Discord bot
+
+Create your own bot and test server; NAUR doesn't share development credentials.
+
+1. Create a Discord server for testing, or use one you manage.
+2. In the server, create these roles with exactly these names: `Mod`, `Verified`, `Non-Verified` and `Exiled`. Give yourself `Mod`, which the moderation commands need. The announcement commands need a role named `Admin`.
+3. Open the [Discord Developer Portal](https://discord.com/developers/applications) and create an application.
+4. Under **Bot**, reset the token and copy it into `DISCORD_TOKEN`. Discord shows it only once.
+5. On the same page, turn on **Server Members Intent** and **Message Content Intent**. The bot can't start without them.
+6. Under **OAuth2**, use the URL generator with the `bot` and `applications.commands` scopes and the **Administrator** permission. Open the generated URL to add the bot to your test server. Use this permission only on a test server.
+7. In the server's role settings, move the bot's role above the roles from step 2. Otherwise it can't assign them.
+8. In the Discord app, turn on **Developer Mode** in the advanced settings. Right-click your server and copy its ID into `GUILD_ID`, then do the same with a text channel for `MOD_LOGGING_CHANNEL_ID`.
+
+## Without Docker
+
+The database still runs in Docker.
+
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) in the version set by `required-version` in [`pyproject.toml`](pyproject.toml). uv refuses to run in another version. It downloads the right Python itself.
+
+   On macOS and Linux you also need a C compiler and the PostgreSQL client headers, because `psycopg2` is built from source there. On Debian or Ubuntu, run `sudo apt install gcc libpq-dev`.
+
+2. Copy and fill in `.env` as above.
+3. Install the dependencies, start the database, then start the bot or the API:
+
+   ```bash
+   make sync
+   make database-run
+   make python-run     # the bot
+   make api-reload     # or the API, restarting on code changes
+   ```
+
+## Tests
 
 ```bash
-make sync             # First time setup/sync
-make database-run     # Start database
-make python-run       # Run bot locally
-make format           # Format before committing
+docker compose run --rm --build python-test
 ```
 
-### API development
+The results and the coverage summary are printed in the terminal. The tests are in [`tests/moddingway`](../../tests/moddingway).
 
-**Local Python (Fastest iteration):**
+## Code checks
 
 ```bash
-make sync             # First time setup/sync
-make database-run     # Start database
-make api-reload       # Start API with hot-reload
+make format    # Ruff format and lint fixes
+make lint      # the same, then the ty type check
 ```
 
-**Docker (Production-like):**
+## Dependencies
+
+Dependencies are in `pyproject.toml` and `uv.lock`; there is no `requirements.txt`. Change them with uv, and commit both files together:
 
 ```bash
-make api-run          # Start containerized API (includes database via compose)
+uv add <package>
+uv add --dev <package>
+uv remove <package>
 ```
 
-Visit `localhost:8000/docs` to view the API documentation.
+After editing `pyproject.toml` by hand, run `make lock`.
 
-## Testing
+## Make commands
 
-This application uses `pytest` for automated unit testing.
-
-- Run `make test` to execute the full suite.
-
-  Tests run inside a Docker container, but coverage reports are exported back to the host workspace for easy viewing:
-  - **Coverage XML**: `tests/moddingway/coverage.xml`
-  - **HTML Report**: `tests/moddingway/htmlcov/index.html`
-
-### Ruff & Ty
-
-We use **Ruff** for high-performance linting and formatting, and **Ty** for type checking.
-
-- Run `make format` to clean up code style.
-- Run `make ty` to check for type-safety issues.
-
-Most IDEs (like VS Code) have extensions for Ruff that can format on save.
-
-### Reseeding the Database
-
-To reset and re-seed the local database, run `make database-clean` while the postgres container is active.
+| Command                         | What it does                                                                       |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| `make run`                      | Restarts the bot and its database in Docker.                                       |
+| `make api-run`                  | Restarts the API and its database in Docker.                                       |
+| `make build`, `make api-build`  | Builds the bot or API image without starting it.                                   |
+| `make stop`                     | Stops the containers.                                                              |
+| `make test`                     | Runs the tests in Docker.                                                          |
+| `make sync`                     | Updates `uv.lock`, then installs the dependencies into `.venv`.                    |
+| `make lock`                     | Updates `uv.lock` from `pyproject.toml`.                                           |
+| `make python-run`               | Runs the bot without Docker.                                                       |
+| `make api`, `make api-reload`   | Runs the API without Docker. `api-reload` restarts it on code changes.             |
+| `make format`, `make lint`      | See [Code checks](#code-checks).                                                   |
+| `make ty`                       | Runs only the type check.                                                          |
+| `make database-run`             | Starts the database. Its data is kept between restarts.                            |
+| `make database-run-ephemeral`   | Starts a temporary database. Its data is lost when it stops.                       |
+| `make database-clean`           | Deletes all data in the running database, then loads the seed data.                |
+| `make database-clean-ephemeral` | The same for the temporary database.                                               |
+| `make clean-venv`               | Recreates an empty `.venv`.                                                        |
+| `make clean-docker`             | Deletes every Docker image on your machine that no container uses, not just NAUR's. |
+| `make clean`                    | Runs `clean-docker` and `clean-venv`.                                              |
 
 ## Troubleshooting
 
-### Lockfile Mismatch
-
-If you see errors about `uv.lock` being out of sync, run:
-
-```bash
-make lock
-# then
-make sync
-```
-
-Or directly with uv:
-
-```bash
-uv lock && uv sync
-```
-
-### Environment Issues
-
-If the virtual environment seems corrupted, try:
-
-```bash
-make clean-venv
-make install
-```
-
-### Python Version
-
-The project requires Python 3.14. `uv` will manage this for you, but you can check the version with:
-
-```bash
-uv run python --version
-```
-
-## Environment Variables
-
-Postgres-related information is configured in the environment variables instead of a pre-created user/password. For local development, create a `.env` file to populate the following environment variables.
-
-### Testing Variables
-
-- GUILD_ID
-- DISCORD_TOKEN
-- MOD_LOGGING_CHANNEL_ID
-- POSTGRES_USER
-- POSTGRES_PASSWORD
-- POSTGRES_DB
-- INACTIVE_FORUM_CHANNEL_ID
-- INACTIVE_FORUM_DURATION
-- PF_RECRUITMENT_CHANNEL_ID
-- PF_RECRUITMENT_CHANNEL_DURATION
-- NOTIFY_CHANNEL_ID
-- PTC_EVENT_FORUM_ID
-- PTC_EVENT_FORUM_DURATION
-- EVENT_BOT_ID
-
-### Release Variables
-
-- DISCORD_TOKEN
-- POSTGRES_HOST
-- POSTGRES_PORT
-- POSTGRES_DB
-- POSTGRES_USER
-- POSTGRES_PASSWORD
-- MODDINGWAY_ENVIRONMENT
-
-Defaults are set for `POSTGRES_PORT` (5432) and `POSTGRES_DB` (moddingway) if not specified.
-`INACTIVE_FORUM_CHANNEL_ID` and `INACTIVE_FORUM_DURATION` are optional. The relevant task will not run if those environment variables are not defined.
+- **`uv.lock` is out of date:** run `make sync`.
+- **The virtual environment is broken:** run `make clean-venv`, then `make sync`.
+- **`pg_config executable not found`:** install the PostgreSQL client headers. See [Without Docker](#without-docker).
+- **uv can't find Python:** run `uv python install` in this folder.
+- **The database rejects the password after you changed `.env`:** Postgres only reads those values when it creates the database. Run `docker compose down -v`, which deletes the local data, then start again.

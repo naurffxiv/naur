@@ -1,210 +1,117 @@
-# Setting Up and Running the Project
+# naurffxiv
 
-This repository powers [naurffxiv.com](https://naurffxiv.com/).
+The [naurffxiv.com](https://naurffxiv.com/) website and its raid guides. This page covers running, configuring and checking the site locally.
 
-## Getting Started
+The site runs at `http://localhost:3000`. Run every command below from `services/naurffxiv` unless a step says otherwise.
 
-You can run this project using either **Docker** (recommended for consistency) or a **local Node.js setup**.
+## Run with Docker
 
-Both approaches will serve the application at `http://localhost:3000`
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), or [Docker Engine](https://docs.docker.com/engine/install/) with the Compose plugin on Linux.
 
----
-
-## Option A: Docker Setup (Recommended)
-
-Docker provides a consistent development environment across all machines.
-
-### Prerequisites
-
-You need **Docker** and **Docker Compose** installed.
-
-#### Check Installed Versions
-
-```bash
-docker --version
-docker compose version
-```
-
-#### Installation
-
-If you don't have Docker installed:
-
-- **Linux**: Follow the [official Docker installation guide](https://docs.docker.com/engine/install/)
-- **macOS/Windows**: Download [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-
-### Running with Docker
-
-#### Development Mode (with hot-reloading)
+Start the development server:
 
 ```bash
 docker compose --profile dev up
 ```
 
-Changes to code will automatically reload.
+Code changes reload automatically. The public pages work without any setup. To log in, follow [Environment variables](#environment-variables) first.
 
-#### Production Preview
-
-To test the production build locally:
+Add `--build` after changing `package.json`:
 
 ```bash
-docker compose --profile prod up -d
-```
-
-#### Rebuilding After Changes
-
-If you add new packages (modify `package.json`) or want to ensure a fresh build, append `--build` to your command:
-
-```bash
-# For Development
 docker compose --profile dev up --build
-
-# For Production
-docker compose --profile prod up --build
 ```
 
----
-
-## Option B: Local Node.js Setup
-
-If you prefer to run the project directly on your machine without Docker.
-
-### Prerequisites
-
-You need **Node.js v22+** and **pnpm v11+**.
-
-#### Check Installed Versions
+Stop it and remove its containers and volumes:
 
 ```bash
-node -v
-pnpm -v
+docker compose --profile dev down -v
 ```
 
-Expected output:
+To try the production build instead, use `--profile prod` in the same commands. Both profiles use port 3000, so stop one before starting the other.
 
-```bash
-❯ node -v
-v22.6.0
+Use the development server to test staff pages, such as `/dashboard`. The production build only accepts a login made over HTTPS, so on `http://localhost:3000` those pages always show an access denied error.
 
-❯ pnpm -v
-11.20.0
-```
+## Without Docker
 
-### Installation
+You need Node.js and pnpm. The root [`package.json`](../../package.json) has the required versions under `engines`.
 
-### Install or Upgrade pnpm
-
-If you need to install or update **pnpm**, run:
-
-```bash
-npm install -g pnpm
-```
-
-Or use [Corepack](https://nodejs.org/api/corepack.html) (recommended):
-
-```bash
-corepack enable
-corepack prepare pnpm@latest --activate
-```
-
-#### Install Node.js Using nvm
-
-If you need to install or update **Node.js**, use [nvm (Node Version Manager)](https://github.com/nvm-sh/nvm):
-
-1. Install nvm:
+1. Install Node.js from [nodejs.org](https://nodejs.org/) or with a version manager such as [nvm](https://github.com/nvm-sh/nvm). The repo root has an `.nvmrc`.
+2. Install pnpm:
 
    ```bash
-   curl -o- [https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.0/install.sh](https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.0/install.sh) | bash
+   npm install -g pnpm
    ```
 
-2. Restart your terminal or run:
-
-   ```bash
-   source ~/.bashrc
-   ```
-
-3. Install the required Node.js version:
-
-   ```bash
-   nvm install 22
-   ```
-
-4. Install dependencies (including Next.js):
+3. Install the dependencies from the repo root:
 
    ```bash
    pnpm install
    ```
 
-## Environment Setup
+4. Start the development server:
 
-This project uses Discord OAuth via NextAuth.js. Before running the app, you need to configure environment variables.
+   ```bash
+   pnpm dev
+   ```
 
-### Set Up Your Environment File
-
-Copy the `.env.example` template to `.env.local`:
-
-```bash
-cp .env.example .env.local
-```
-
-Then fill in the required values in your `.env.local` file. See `.env.example` in the repo for all available options and documentation.
-
-For detailed setup instructions and explanations of each variable, including Discord OAuth and webhook configuration, check our [Environment Setup Guide](https://github.com/naurffxiv/naurffxiv/wiki/Environment-Setup) on the Wiki.
-
-### Developer Setup Notes
-
-For instructions on running a local HTTPS server to test secure cookies and OAuth redirects in production mode, see the wiki guide:
-[Local HTTPS Setup for Production Build](https://github.com/naurffxiv/naurffxiv/wiki/Local-HTTPS-Setup-for-Production-Build)
-
-## Running the Development Server
-
-#### Development Server
-
-```bash
-pnpm dev
-```
-
-#### Production Build
-
-To build and test what the website will be like in production, run:
+To run the production build (staff pages [don't work in it locally](#run-with-docker)):
 
 ```bash
 pnpm build
 pnpm start
 ```
 
----
+## Environment variables
 
-## Formatting and Linting
-
-To merge into the repository, the code must pass the pipelines. Here are some commands to run the linter and formatter
-
-## Prettier Formatting
+Copy the template, then fill it in:
 
 ```bash
-# Installation
-pnpm add -D prettier
-
-# Running the check
-pnpm exec prettier --check .
-
-# Automatically fix formatting issues
-pnpm exec prettier --write .
+cp .env.example .env.local
 ```
 
-## ESLint
+[`.env.example`](.env.example) describes every variable. Docker and `pnpm dev` both read `.env.local`; restart the server after changing it. Never commit it.
+
+## Create your Discord application
+
+Login needs a Discord application, a bot and a test server. Create your own; NAUR doesn't share development credentials.
+
+1. Create a Discord server for testing, or use one you manage.
+2. Open the [Discord Developer Portal](https://discord.com/developers/applications) and create an application. Its Application ID is `DISCORD_CLIENT_ID`.
+3. Under **OAuth2**, copy the client secret into `DISCORD_CLIENT_SECRET` and add this redirect:
+
+   ```text
+   http://localhost:3000/api/auth/callback/discord
+   ```
+
+4. Under **Bot**, reset the token and copy it into `BOT_TOKEN`. Discord shows it only once.
+5. On the same page, turn on **Server Members Intent**.
+6. Under **OAuth2**, use the URL generator with the `bot` scope, then open the generated URL to add the bot to your server.
+7. In the Discord app, turn on **Developer Mode** in the advanced settings. Right-click your server and copy its ID into `GUILD_ID`.
+8. Create a role in your server for each role ID in `.env.example` that you want to test. Copy the IDs, and give yourself at least one of the roles. Login is refused without one.
+9. Generate `NEXTAUTH_SECRET` with the command in `.env.example`.
+
+Webhooks are optional. Create one in a channel's settings under **Integrations** and copy its URL.
+
+Open `http://localhost:3000/auth/login` to check the login.
+
+## Check your changes
 
 ```bash
-# Installation
-pnpm add -D eslint
-
-# Run the linter
-pnpm exec eslint . --ext .js,.jsx,.ts,.tsx
+pnpm prettier:check
+pnpm lint
+pnpm typecheck
+pnpm test
 ```
 
-## Image Assets
+`pnpm prettier:write` fixes formatting. The unit tests are in [`tests/naurffxiv`](../../tests/naurffxiv), and the browser tests are in [`tests/e2e`](../../tests/e2e).
 
-See [IMAGE_ASSETS.md](IMAGE_ASSETS.md) for the `public/images/` folder structure, naming convention, and the `public/` vs `src/assets/` rules.
+## Guides and images
+
+- [Guide pages](src/markdown/README.md): how guide files map to URLs and to the sidebar.
+- [MDX components](src/components/Mdx/README.md): the components guides can use.
+- [Image assets](IMAGE_ASSETS.md): where images go and how to name them.
 
 ## Contributing
 
-If you would like to contribute, please take a look over at our [Wiki](https://github.com/naurffxiv/naurffxiv/wiki) on certain processes.
+See [CONTRIBUTING.md](../../CONTRIBUTING.md).
