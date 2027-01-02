@@ -5,6 +5,7 @@ import (
 	"clearingway/internal/fflogs"
 	"clearingway/internal/ffxiv"
 	"clearingway/internal/lodestone"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -17,6 +18,9 @@ import (
 )
 
 const clearsCommandTimeout = 2 * time.Minute
+
+// messageSeparator - Divider between sections of a message, rendered as a horizontal line
+const messageSeparator = "~~───────────────~~"
 
 // difficultyOrder - Order in which difficulties are displayed, lower values first
 var difficultyOrder = map[config.Difficulty]int{
@@ -49,10 +53,23 @@ func (cw *Clearingway) ClearsCommand() Command {
 	return Command{
 		ApplicationCommand: &discordgo.ApplicationCommand{
 			Name:        "clears",
-			Description: "Verify you own your character and list the content they have cleared.",
+			Description: "Verify you own your character, list the content they have cleared, and update your roles.",
 			Options:     characterCommandOptions(),
+			// Roles can only be granted within a server
+			Contexts: &[]discordgo.InteractionContextType{discordgo.InteractionContextGuild},
 		},
 		Handler: func(session Session, inter *discordgo.InteractionCreate) error {
+			// Guard against stale registrations that still allow DMs
+			if inter.GuildID == "" || inter.Member == nil || inter.Member.User == nil {
+				return session.InteractionRespond(inter.Interaction, &discordgo.InteractionResponse{
+					Type: discordgo.InteractionResponseChannelMessageWithSource,
+					Data: &discordgo.InteractionResponseData{
+						Content: "This command can only be used in a server.",
+						Flags:   discordgo.MessageFlagsEphemeral,
+					},
+				})
+			}
+
 			// Extract and validate options, then defer since Lodestone/FFLogs requests can exceed Discord's 3 second response window
 			char, responded, err := validateCharacterAndDefer(session, inter)
 			if err != nil || responded {
@@ -62,7 +79,7 @@ func (cw *Clearingway) ClearsCommand() Command {
 			ctx, cancel := context.WithTimeout(context.Background(), clearsCommandTimeout)
 			defer cancel()
 
-			content := cw.clearsLookup(ctx, char, interactionUserID(inter))
+			content := cw.clearsLookup(ctx, session, inter.GuildID, inter.Member, char)
 			_, err = session.InteractionResponseEdit(inter.Interaction, &discordgo.WebhookEdit{
 				Content: &content,
 			})
@@ -71,8 +88,11 @@ func (cw *Clearingway) ClearsCommand() Command {
 	}
 }
 
-// clearsLookup - Finds the character on the Lodestone, verifies ownership, and returns a message listing their clears
-func (cw *Clearingway) clearsLookup(ctx context.Context, char *ffxiv.Character, discordId string) string {
+// clearsLookup - Finds the character on the Lodestone, verifies ownership, syncs the member's clear roles, and returns a
+// message listing their clears and role changes
+func (cw *Clearingway) clearsLookup(ctx context.Context, session Session, guildID string, member *discordgo.Member, char *ffxiv.Character) string {
+	discordId := member.User.ID
+
 	// Find the character on the Lodestone
 	lodestoneId, err := cw.Lodestone.SearchCharacterLodestoneID(ctx, char.Name(), char.World)
 	if err != nil {
@@ -95,7 +115,12 @@ func (cw *Clearingway) clearsLookup(ctx context.Context, char *ffxiv.Character, 
 	if len(results) == 0 {
 		return "No content is configured to check clears for."
 	}
-	return clearsMessage(char, results)
+
+	message := clearsMessage(char, results)
+	if rolesMessage := roleChangesMessage(syncClearRoles(session, guildID, member, results)); rolesMessage != "" {
+		message += "\n\n" + messageSeparator + "\n\n" + rolesMessage
+	}
+	return message
 }
 
 type encounterClearResult struct {
@@ -177,7 +202,7 @@ func encounterClearFromIDs(encounter *config.EncounterConfig, clears map[fflogs.
 	return result
 }
 
-// sortEncounters - Sorts encounters by difficulty (Ultimate, Savage, Extreme, then unknown), then by name
+// sortEncounters - Sorts encounters by difficulty (Ultimate, Savage, Extreme, then unknown), then by configured order, then by name
 func sortEncounters(encounters []*config.EncounterConfig) {
 	rank := func(d config.Difficulty) int {
 		if order, ok := difficultyOrder[d]; ok {
@@ -187,6 +212,9 @@ func sortEncounters(encounters []*config.EncounterConfig) {
 	}
 	slices.SortFunc(encounters, func(a, b *config.EncounterConfig) int {
 		if diff := rank(a.Difficulty) - rank(b.Difficulty); diff != 0 {
+			return diff
+		}
+		if diff := cmp.Compare(a.Order, b.Order); diff != 0 {
 			return diff
 		}
 		return strings.Compare(a.Name, b.Name)
@@ -259,6 +287,7 @@ func characterCommandOptions() []*discordgo.ApplicationCommandOption {
 
 // validateCharacterAndDefer - Extracts and validates the character options. If invalid, responds with an error message and
 // returns responded = true. Otherwise, defers the response so it can be edited once slow requests complete.
+// All responses are ephemeral so only the invoking user can see them.
 func validateCharacterAndDefer(session Session, inter *discordgo.InteractionCreate) (char *ffxiv.Character, responded bool, err error) {
 	var firstName, lastName, world string
 	for _, option := range inter.ApplicationCommandData().Options {
@@ -279,12 +308,15 @@ func validateCharacterAndDefer(session Session, inter *discordgo.InteractionCrea
 			Type: discordgo.InteractionResponseChannelMessageWithSource,
 			Data: &discordgo.InteractionResponseData{
 				Content: invalidCharacterMessage(err, world),
+				Flags:   discordgo.MessageFlagsEphemeral,
 			},
 		})
 	}
 
 	if err := session.InteractionRespond(inter.Interaction, &discordgo.InteractionResponse{
 		Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
+		// Edits to the deferred response inherit its ephemeral flag
+		Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
 	}); err != nil {
 		return nil, false, err
 	}

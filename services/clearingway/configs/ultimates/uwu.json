@@ -2,6 +2,7 @@
   "ids": [1061, 1048, 1042, 1074],
   "name": "The Weapon's Refrain (Ultimate)",
   "difficulty": "Ultimate",
+  "order": 1,
   "roles": [
     {
       "name": "UWU Cleared",

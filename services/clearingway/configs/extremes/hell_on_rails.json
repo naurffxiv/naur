@@ -1,25 +1,26 @@
 {
-  "ids": [1082],
-  "name": "The Windward Wilds (Extreme)",
+  "ids": [1083],
+  "name": "Hell on Rails (Extreme)",
   "difficulty": "Extreme",
+  "order": 0,
   "roles": [
     {
-      "name": "EX6 Cleared",
+      "name": "EX7 Cleared",
       "type": "Cleared",
       "color": "0x979c9f"
     },
     {
-      "name": "EX6 Reclear",
+      "name": "EX7 Reclear",
       "type": "Reclear",
       "color": "0x979c9f"
     },
     {
-      "name": "EX6 Prog",
+      "name": "EX7 Prog",
       "type": "Prog",
       "color": "0x979c9f"
     },
     {
-      "name": "EX6 C4X",
+      "name": "EX7 C4X",
       "type": "C4X",
       "color": "0x979c9f"
     }

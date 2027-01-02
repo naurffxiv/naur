@@ -1,25 +1,26 @@
 {
-  "ids": [100],
-  "name": "M8S",
+  "ids": [102],
+  "name": "M10S",
   "difficulty": "Savage",
+  "order": 1,
   "roles": [
     {
-      "name": "M8S Cleared",
+      "name": "M10S Cleared",
       "type": "Cleared",
       "color": "0x979c9f"
     },
     {
-      "name": "M8S Reclear",
+      "name": "M10S Reclear",
       "type": "Reclear",
       "color": "0x979c9f"
     },
     {
-      "name": "M8S Prog",
+      "name": "M10S Prog",
       "type": "Prog",
       "color": "0x979c9f"
     },
     {
-      "name": "M8S C4X",
+      "name": "M10S C4X",
       "type": "C4X",
       "color": "0x979c9f"
     }

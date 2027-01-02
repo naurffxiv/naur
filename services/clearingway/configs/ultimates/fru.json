@@ -2,6 +2,7 @@
   "ids": [1079],
   "name": "Futures Rewritten (Ultimate)",
   "difficulty": "Ultimate",
+  "order": 5,
   "roles": [
     {
       "name": "FRU Cleared",

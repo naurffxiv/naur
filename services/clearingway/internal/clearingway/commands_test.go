@@ -82,9 +82,10 @@ func TestPingCommand(t *testing.T) {
 func characterInteraction(command, firstName, lastName, world string) *discordgo.InteractionCreate {
 	return &discordgo.InteractionCreate{
 		Interaction: &discordgo.Interaction{
-			ID:     "test-interaction-id",
-			Type:   discordgo.InteractionApplicationCommand,
-			Member: &discordgo.Member{User: &discordgo.User{ID: "123456789"}},
+			ID:      "test-interaction-id",
+			Type:    discordgo.InteractionApplicationCommand,
+			GuildID: "test-guild-id",
+			Member:  &discordgo.Member{User: &discordgo.User{ID: "123456789"}},
 			Data: discordgo.ApplicationCommandInteractionData{
 				Name: command,
 				Options: []*discordgo.ApplicationCommandInteractionDataOption{
@@ -149,6 +150,8 @@ func TestClearsCommand_CommandMetadata(t *testing.T) {
 	cmd := (&Clearingway{}).ClearsCommand()
 
 	assert.Equal(t, "clears", cmd.ApplicationCommand.Name)
+	require.NotNil(t, cmd.ApplicationCommand.Contexts)
+	assert.Equal(t, []discordgo.InteractionContextType{discordgo.InteractionContextGuild}, *cmd.ApplicationCommand.Contexts)
 	require.Len(t, cmd.ApplicationCommand.Options, 3)
 	for i, name := range []string{"first_name", "last_name", "world"} {
 		assert.Equal(t, name, cmd.ApplicationCommand.Options[i].Name)
@@ -177,6 +180,7 @@ func TestClearsCommand_Handler_ListsClearsGroupedByDifficulty(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.Equal(t, []discordgo.InteractionResponseType{discordgo.InteractionResponseDeferredChannelMessageWithSource}, session.ResponseTypes)
+	assert.Equal(t, []discordgo.MessageFlags{discordgo.MessageFlagsEphemeral}, session.ResponseFlags)
 	assert.True(t, session.Edited)
 	assert.Equal(t, "Clears for `Alicja Tester (Gilgamesh)`:\n"+
 		"\n__**Ultimate**__\n"+
@@ -410,6 +414,7 @@ func TestClearsCommand_Handler_InvalidCharacter(t *testing.T) {
 
 			assert.NoError(t, err)
 			assert.Equal(t, []discordgo.InteractionResponseType{discordgo.InteractionResponseChannelMessageWithSource}, session.ResponseTypes)
+			assert.Equal(t, []discordgo.MessageFlags{discordgo.MessageFlagsEphemeral}, session.ResponseFlags)
 			assert.False(t, session.Edited)
 			assert.Equal(t, tt.expected, session.Content)
 		})
@@ -458,6 +463,27 @@ func TestSortEncounters(t *testing.T) {
 		names = append(names, e.Name)
 	}
 	assert.Equal(t, []string{"Z Ultimate", "A Savage", "B Savage", "A Extreme", "B Extreme", "Unknown"}, names)
+}
+
+func TestSortEncounters_Order(t *testing.T) {
+	encounters := []*config.EncounterConfig{
+		{Name: "A Savage", Difficulty: config.DifficultySavage, Order: 2},
+		{Name: "B Extreme", Difficulty: config.DifficultyExtreme, Order: 0},
+		{Name: "C Savage", Difficulty: config.DifficultySavage, Order: 1},
+		{Name: "B Savage", Difficulty: config.DifficultySavage, Order: 1},
+		// Order applies within a difficulty, so a low order does not move an Extreme above Savages
+		{Name: "A Extreme", Difficulty: config.DifficultyExtreme, Order: -5},
+		{Name: "Z Ultimate", Difficulty: config.DifficultyUltimate, Order: 10},
+	}
+
+	sortEncounters(encounters)
+
+	var names []string
+	for _, e := range encounters {
+		names = append(names, e.Name)
+	}
+	// Same order falls back to name
+	assert.Equal(t, []string{"Z Ultimate", "B Savage", "C Savage", "A Savage", "A Extreme", "B Extreme"}, names)
 }
 
 func TestInteractionUserID(t *testing.T) {
